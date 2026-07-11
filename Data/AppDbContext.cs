@@ -1,0 +1,95 @@
+﻿using Bookself.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Bookself.Data;
+public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>(options)
+{
+    public DbSet<IsbnBook> IsbnBooks {get ;set;}
+    public DbSet<Bookshelf> Bookshelves {get ;set;}
+    public DbSet<Member> Members {get ;set;}
+    public DbSet<MemberBook> MemberBooks {get ;set;}
+    public DbSet<MemberFriend> MemberFriends {get ;set;}
+    public DbSet<Shelf> Shelves {get ;set;}
+    public DbSet<ShelfBook> ShelfBooks {get ;set;}
+    public DbSet<SyncInfo> SyncInfos {get ; set ;}
+
+  protected override void OnModelCreating(ModelBuilder modelBuilder)
+  {
+    base.OnModelCreating(modelBuilder);
+    
+    // IsbnBook <---> MemberBook
+    modelBuilder.Entity<MemberBook>()
+        .HasOne(x => x.IsbnBook)
+        .WithMany(x => x.MemberBooks)
+        .HasForeignKey(x => x.Isbn)
+        .OnDelete(DeleteBehavior.SetNull);
+    
+    // Member <---> AppUser
+    modelBuilder.Entity<Member>()
+        .HasOne(x => x.AppUser)
+        .WithOne(x => x.Member)
+        .HasForeignKey<Member>(m => m.Id)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    // Member <---> MemberFriends
+    modelBuilder.Entity<MemberFriend>()
+        .HasKey(x => new { x.MemberId, x.FriendId });
+
+    modelBuilder.Entity<Member>()
+        .HasMany(m => m.Friendships)
+        .WithOne(f => f.Member)
+        .HasForeignKey(f => f.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+        
+    modelBuilder.Entity<MemberFriend>()
+        .HasOne(x => x.Friend)
+        .WithMany()
+        .HasForeignKey(x => x.FriendId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Member <---> Book
+    modelBuilder.Entity<MemberBook>()
+        .HasOne(x => x.Member)
+        .WithMany(x => x.Books)
+        .HasForeignKey(x => x.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    // Bookshelf <---> Member
+    modelBuilder.Entity<Bookshelf>()
+        .HasOne(x => x.Member)
+        .WithMany(x => x.BookShelves)
+        .HasForeignKey(x => x.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    // Shelf <---> Bookshelf
+    modelBuilder.Entity<Shelf>()
+        .HasOne(x => x.Bookshelf)
+        .WithMany(x => x.Shelves)
+        .HasForeignKey(x => x.BookshelfId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    // Shelfbook <---> Shelf
+    modelBuilder.Entity<ShelfBook>()
+        .HasOne(x => x.Shelf)
+        .WithMany(x => x.Books)
+        .HasForeignKey(x => x.ShelfId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    // Shelfbook <---> MemberBook
+    modelBuilder.Entity<ShelfBook>()
+        .HasOne(x => x.MemberBook)
+        .WithOne(x => x.ShelfBook)
+        .HasForeignKey<ShelfBook>(x => x.MemberBookId)
+        .OnDelete(DeleteBehavior.Cascade);
+        
+    // Member <---> SyncInfo
+    modelBuilder.Entity<SyncInfo>()
+        .HasOne(x => x.Member)
+        .WithOne(x => x.SyncInfo)
+        .HasForeignKey<SyncInfo>(x => x.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+  }
+}
+
