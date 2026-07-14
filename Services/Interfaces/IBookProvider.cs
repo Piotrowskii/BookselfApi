@@ -4,5 +4,5 @@ namespace Bookself.Services.Interfaces;
 
 public interface IBookProvider
 {
-    Task<BookDetailsDto?> GetBookByIsbnAsync(string isbn);
+    Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn);
 }

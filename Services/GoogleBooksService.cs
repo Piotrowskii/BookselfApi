@@ -7,17 +7,28 @@ namespace Bookself.Services;
 public class GoogleBooksService : IBookProvider
 {
     private readonly HttpClient _httpClient;
+    private readonly string _apiKey;
 
-    public GoogleBooksService(HttpClient httpClient)
+    public GoogleBooksService(HttpClient httpClient, IConfiguration config)
     {
         _httpClient = httpClient;
+        _httpClient.BaseAddress = new Uri("https://www.googleapis.com/books/v1/");
+        _apiKey = config["GoogleBooksApiKey"];
     }
 
-    public async Task<BookDetailsDto?> GetBookByIsbnAsync(string isbn)
+    public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
-        var response = await _httpClient.GetAsync($"volumes?q=isbn:{isbn}");
+        var requestUri = $"volumes?q=isbn:{isbn}&key={_apiKey}";
+        Console.WriteLine($"Calling: {_httpClient.BaseAddress}{requestUri}"); // Log full URL for debugging
 
-        if (!response.IsSuccessStatusCode) return null;
+        var response = await _httpClient.GetAsync($"volumes?q=isbn:{isbn}&key={_apiKey}");
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorContent = await response.Content.ReadAsStringAsync();
+            Console.WriteLine($"Google Books API error {response.StatusCode}: {errorContent}");
+            throw new HttpRequestException("Google Books API is currently unavaible or returned an error.");
+        }
 
         var content = await response.Content.ReadAsStringAsync();
         var googleResponse = JsonSerializer.Deserialize<GoogleBooksResponse>(content, new JsonSerializerOptions
@@ -29,17 +40,25 @@ public class GoogleBooksService : IBookProvider
 
         if (bookData == null) return null;
 
-        return new BookDetailsDto
+        return new IsbnBookDetailsDto
         {
             Isbn = isbn,
             Title = bookData.Title ?? "Unknown Title",
             Description = bookData.Description,
             Publisher = bookData.Publisher,
-            YearPublished = bookData.PublishedDate,
-            Country = bookData.Country,
+            YearPublished = ParsePublishedDateYear(bookData.PublishedDate),
+            Language = bookData.Language,
             CoverUrl = bookData.ImageLinks?.Thumbnail,
             Authors = bookData.Authors ?? [],
         };
+    }
+    private int? ParsePublishedDateYear(string? publishedDate)
+    {
+        if (string.IsNullOrWhiteSpace(publishedDate) || publishedDate.Length < 4) return null;
+
+        if (int.TryParse(publishedDate.AsSpan(0, 4), out int year)) return year;
+
+        return null;
     }
 }
 
@@ -58,8 +77,8 @@ public class VolumeInfo
     public string? Title { get; set; }
     public string ? Description { get; set; }
     public string? Publisher { get; set; }
-    public int? PublishedDate { get; set; }
-    public string? Country { get; set; }
+    public string? PublishedDate { get; set; }
+    public string? Language { get; set; }
     public List<string>? Authors { get; set; }
     public ImageLinks? ImageLinks { get; set; }
 }

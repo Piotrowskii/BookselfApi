@@ -14,13 +14,15 @@ public class BooksController : BaseApiController
     }
 
     [HttpGet("search/{isbn}")]
-    public async Task<ActionResult<BookDetailsDto>> SearchBookByIsbn(string isbn)
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbn(string isbn)
     {
         if (string.IsNullOrWhiteSpace(isbn))
         {
             return BadRequest("ISBN cannot be empty.");
         }
 
+        try
+        {
         var book = await _bookService.GetBookByIsbnAsync(isbn);
 
         if (book == null)
@@ -29,5 +31,10 @@ public class BooksController : BaseApiController
         }
         
         return Ok(book);
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, "There was a problem while connecting to Google Books API. Please try again later.");
+        }
     }
 }

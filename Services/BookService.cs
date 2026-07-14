@@ -1,31 +1,26 @@
 using Bookself.Data;
 using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Extensions;
 using Bookself.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Services;
 
-public class BookService : IBookService
+public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookProviders) : IBookService
 {
-    private readonly AppDbContext _context;
-    private readonly IEnumerable<IBookProvider> _bookProviders;
+    private readonly AppDbContext _context = context;
+    private readonly IEnumerable<IBookProvider> _bookProviders = bookProviders;
 
-    public BookService(AppDbContext context, IEnumerable<IBookProvider> bookProviders)
-    {
-        _context = context;
-        _bookProviders = bookProviders;
-    }
-
-    public async Task<BookDetailsDto?> GetBookByIsbnAsync(string isbn)
+    public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
         var cachedBook = await _context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
         if (cachedBook != null)
         {
-            return MapToDto(cachedBook);
+            return cachedBook.ToDto();
         }
 
-        BookDetailsDto? searchedBook = null;
+        IsbnBookDetailsDto? searchedBook = null;
 
         foreach (var provider in _bookProviders)
         {
@@ -43,28 +38,30 @@ public class BookService : IBookService
             Description = searchedBook.Description,
             Publisher = searchedBook.Publisher,
             YearPublished = searchedBook.YearPublished,
-            Country = searchedBook.Country,
+            Language = searchedBook.Language,
             CoverUrl = searchedBook.CoverUrl,
             Authors = searchedBook.Authors,
         };
 
         _context.IsbnBooks.Add(newBook);
-        await _context.SaveChangesAsync();
 
-        return MapToDto(newBook);
-    }
-    private static BookDetailsDto MapToDto(IsbnBook book)
-    {
-        return new BookDetailsDto
+        try
         {
-            Isbn = book.Isbn,
-            Title = book.Title,
-            Description = book.Description,
-            Publisher = book.Publisher,
-            YearPublished = book.YearPublished,
-            Country = book.Country,
-            CoverUrl = book.CoverUrl,
-            Authors = book.Authors
-        };
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Detach the newBook entity to avoid tracking issues (e.g. if two clients try to add the same book at the same time)
+            _context.Entry(newBook).State = EntityState.Detached;
+
+            var existingBook = await _context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
+            if (existingBook != null)
+            {
+                return existingBook.ToDto();
+            }
+            throw;
+        }
+
+        return newBook.ToDto();
     }
 }
