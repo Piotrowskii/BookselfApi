@@ -13,7 +13,7 @@ public class GoogleBooksService : IBookProvider
     {
         _httpClient = httpClient;
         _httpClient.BaseAddress = new Uri("https://www.googleapis.com/books/v1/");
-        _apiKey = config["GoogleBooksApiKey"];
+        _apiKey = config["GoogleBooksApiKey"] ?? throw new InvalidOperationException("Missing 'GoogleBooksApiKey' in configuration.");
     }
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)

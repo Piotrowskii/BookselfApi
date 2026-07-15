@@ -19,6 +19,7 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi("v1");
 builder.Services.AddHttpClient<IBookProvider, GoogleBooksService>();
+builder.Services.AddHttpClient<IBookProvider, EIsbnService>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {

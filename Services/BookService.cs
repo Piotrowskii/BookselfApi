@@ -24,9 +24,17 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
 
         foreach (var provider in _bookProviders)
         {
-            searchedBook = await provider.GetBookByIsbnAsync(isbn);
-            if (searchedBook != null)
-            break;
+            try
+            {
+                searchedBook = await provider.GetBookByIsbnAsync(isbn);
+                if (searchedBook != null) break;
+            }
+            catch (HttpRequestException)
+            {
+                // If the currently requested provider is unavaible/returns an error just continue with the next one
+                // Without this try-catch block program would stop if Google Books API returned an error (which happens quite often) and would never send request to e-isbn
+                continue;
+            }
         }
 
         if (searchedBook == null) return null;
@@ -57,9 +65,8 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
             var existingBook = await _context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
             if (existingBook != null)
             {
-                return existingBook.ToDto();
+                return null;
             }
-            throw;
         }
 
         return newBook.ToDto();
