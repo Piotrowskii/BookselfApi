@@ -18,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi("v1");
+builder.Services.AddHttpClient<IBookProvider, GoogleBooksService>();
+builder.Services.AddHttpClient<IBookProvider, EIsbnService>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
@@ -27,6 +29,7 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
 builder.Services.AddCors();
 
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IBookService, BookService>();
 
 builder.Services.AddIdentityCore<AppUser>(options =>
     {

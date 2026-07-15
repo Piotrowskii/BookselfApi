@@ -129,13 +129,13 @@ namespace Bookself.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
-                    b.Property<string>("Country")
-                        .HasColumnType("text");
-
                     b.Property<string>("CoverUrl")
                         .HasColumnType("text");
 
                     b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Language")
                         .HasColumnType("text");
 
                     b.Property<string>("Publisher")

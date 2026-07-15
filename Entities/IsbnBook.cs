@@ -9,7 +9,7 @@ public class IsbnBook
     public string? Description {get; set;}
     public string? Publisher {get; set;}
     public int? YearPublished {get; set;}
-    public string? Country {get; set;}
+    public string? Language {get; set;}
     public string? CoverUrl { get; set; }
     public List<String> Authors {get; set;} = [];
 
