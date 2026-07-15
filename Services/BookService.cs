@@ -1,3 +1,4 @@
+using System.Diagnostics.Tracing;
 using Bookself.Data;
 using Bookself.DTOs;
 using Bookself.Entities;
@@ -66,6 +67,10 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
             if (existingBook != null)
             {
                 return existingBook.ToDto();
+            }
+            else
+            {
+                return null;
             }
         }
 
