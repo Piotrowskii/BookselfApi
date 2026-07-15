@@ -65,7 +65,7 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
             var existingBook = await _context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
             if (existingBook != null)
             {
-                return null;
+                return existingBook.ToDto();
             }
         }
 
