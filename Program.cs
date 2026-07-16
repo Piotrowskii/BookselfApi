@@ -17,7 +17,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi("v1");
+builder.Services.AddOpenApi("v1", options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
 builder.Services.AddHttpClient<IBookProvider, GoogleBooksService>();
 builder.Services.AddHttpClient<IBookProvider, EIsbnService>();
 
@@ -78,8 +81,8 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(options =>
     {
         options
-            .AddPreferredSecuritySchemes("BearerAuth")
-            .AddHttpAuthentication("BearerAuth", auth =>
+            .AddPreferredSecuritySchemes("Bearer")
+            .AddHttpAuthentication("Bearer", auth =>
             {
                 auth.Token = "YOUR_JWT_TOKEN_HERE";
             });
