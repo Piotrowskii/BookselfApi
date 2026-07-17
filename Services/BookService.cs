@@ -21,14 +21,55 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
             return cachedBook.ToDto();
         }
 
-        IsbnBookDetailsDto? searchedBook = null;
+        IsbnBookDetailsDto? finalBook = null;
 
         foreach (var provider in _bookProviders)
         {
             try
             {
-                searchedBook = await provider.GetBookByIsbnAsync(isbn);
-                if (searchedBook != null) break;
+                var fetchedBook = await provider.GetBookByIsbnAsync(isbn);
+
+                if (fetchedBook != null)
+                {
+                    if (finalBook == null)
+                    {
+                        finalBook = new IsbnBookDetailsDto
+                        {
+                            Isbn = fetchedBook.Isbn,
+                            Title = fetchedBook.Title,
+                            Description = fetchedBook.Description,
+                            Publisher = fetchedBook.Publisher,
+                            YearPublished = fetchedBook.YearPublished,
+                            Language = fetchedBook.Language,
+                            CoverUrl = fetchedBook.CoverUrl,
+                            Authors = fetchedBook.Authors ?? []
+                        };
+                    }
+                    // Fill missing book info
+                    else
+                    {
+                        if (string.IsNullOrWhiteSpace(finalBook.Title) || finalBook.Title == "Unknown Title")
+                            finalBook.Title = fetchedBook.Title;
+                        if (string.IsNullOrWhiteSpace(finalBook.Description))
+                            finalBook.Description = fetchedBook.Description;
+                        if (string.IsNullOrWhiteSpace(finalBook.Publisher))
+                            finalBook.Publisher = fetchedBook.Publisher;
+                        finalBook.YearPublished ??= fetchedBook.YearPublished;
+                        if (string.IsNullOrWhiteSpace(finalBook.Language))
+                            finalBook.Language = fetchedBook.Language;
+                        if (finalBook.Authors == null || finalBook.Authors.Count == 0)
+                            finalBook.Authors = fetchedBook.Authors ?? [];
+                        // Prioritize covers from e-isbn since they are better quality
+                        if (provider is EIsbnService && !string.IsNullOrWhiteSpace(fetchedBook.CoverUrl))
+                        {
+                            finalBook.CoverUrl = fetchedBook.CoverUrl;
+                        }
+                        else if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
+                        {
+                            finalBook.CoverUrl = fetchedBook.CoverUrl;
+                        }
+                    }
+                }
             }
             catch (HttpRequestException)
             {
@@ -38,18 +79,18 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
             }
         }
 
-        if (searchedBook == null) return null;
+        if (finalBook == null) return null;
 
         var newBook = new IsbnBook
         {
-            Isbn = searchedBook.Isbn,
-            Title = searchedBook.Title,
-            Description = searchedBook.Description,
-            Publisher = searchedBook.Publisher,
-            YearPublished = searchedBook.YearPublished,
-            Language = searchedBook.Language,
-            CoverUrl = searchedBook.CoverUrl,
-            Authors = searchedBook.Authors,
+            Isbn = finalBook.Isbn,
+            Title = finalBook.Title,
+            Description = finalBook.Description,
+            Publisher = finalBook.Publisher,
+            YearPublished = finalBook.YearPublished,
+            Language = finalBook.Language,
+            CoverUrl = finalBook.CoverUrl,
+            Authors = finalBook.Authors,
         };
 
         _context.IsbnBooks.Add(newBook);
