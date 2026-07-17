@@ -27,47 +27,44 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
         {
             try
             {
-                var fetchedBook = await provider.GetBookByIsbnAsync(isbn);
-
-                if (fetchedBook != null)
+                if (await provider.GetBookByIsbnAsync(isbn) is not IsbnBookDetailsDto fetchedBook) continue;
+            
+                if (finalBook == null)
                 {
-                    if (finalBook == null)
+                    finalBook = new IsbnBookDetailsDto
                     {
-                        finalBook = new IsbnBookDetailsDto
-                        {
-                            Isbn = fetchedBook.Isbn,
-                            Title = fetchedBook.Title,
-                            Description = fetchedBook.Description,
-                            Publisher = fetchedBook.Publisher,
-                            YearPublished = fetchedBook.YearPublished,
-                            Language = fetchedBook.Language,
-                            CoverUrl = fetchedBook.CoverUrl,
-                            Authors = fetchedBook.Authors ?? []
-                        };
+                        Isbn = fetchedBook.Isbn,
+                        Title = fetchedBook.Title,
+                        Description = fetchedBook.Description,
+                        Publisher = fetchedBook.Publisher,
+                        YearPublished = fetchedBook.YearPublished,
+                        Language = fetchedBook.Language,
+                        CoverUrl = fetchedBook.CoverUrl,
+                        Authors = fetchedBook.Authors ?? []
+                    };
+                }
+                // Fill missing book info
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(finalBook.Title) || finalBook.Title == "Unknown Title")
+                        finalBook.Title = fetchedBook.Title;
+                    if (string.IsNullOrWhiteSpace(finalBook.Description))
+                        finalBook.Description = fetchedBook.Description;
+                    if (string.IsNullOrWhiteSpace(finalBook.Publisher))
+                        finalBook.Publisher = fetchedBook.Publisher;
+                    finalBook.YearPublished ??= fetchedBook.YearPublished;
+                    if (string.IsNullOrWhiteSpace(finalBook.Language))
+                        finalBook.Language = fetchedBook.Language;
+                    if (finalBook.Authors == null || finalBook.Authors.Count == 0)
+                        finalBook.Authors = fetchedBook.Authors ?? [];
+                    // Prioritize covers from e-isbn since they are better quality
+                    if (provider is EIsbnService && !string.IsNullOrWhiteSpace(fetchedBook.CoverUrl))
+                    {
+                        finalBook.CoverUrl = fetchedBook.CoverUrl;
                     }
-                    // Fill missing book info
-                    else
+                    else if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
                     {
-                        if (string.IsNullOrWhiteSpace(finalBook.Title) || finalBook.Title == "Unknown Title")
-                            finalBook.Title = fetchedBook.Title;
-                        if (string.IsNullOrWhiteSpace(finalBook.Description))
-                            finalBook.Description = fetchedBook.Description;
-                        if (string.IsNullOrWhiteSpace(finalBook.Publisher))
-                            finalBook.Publisher = fetchedBook.Publisher;
-                        finalBook.YearPublished ??= fetchedBook.YearPublished;
-                        if (string.IsNullOrWhiteSpace(finalBook.Language))
-                            finalBook.Language = fetchedBook.Language;
-                        if (finalBook.Authors == null || finalBook.Authors.Count == 0)
-                            finalBook.Authors = fetchedBook.Authors ?? [];
-                        // Prioritize covers from e-isbn since they are better quality
-                        if (provider is EIsbnService && !string.IsNullOrWhiteSpace(fetchedBook.CoverUrl))
-                        {
-                            finalBook.CoverUrl = fetchedBook.CoverUrl;
-                        }
-                        else if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
-                        {
-                            finalBook.CoverUrl = fetchedBook.CoverUrl;
-                        }
+                        finalBook.CoverUrl = fetchedBook.CoverUrl;
                     }
                 }
             }
