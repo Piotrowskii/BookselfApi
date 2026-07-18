@@ -12,7 +12,7 @@ namespace Bookself.Controllers;
 [Authorize]
 public class FriendsController(AppDbContext context) : BaseApiController
 {
-    [HttpPost("send-request/{targetId}")]
+    [HttpPost("request/{targetId}")]
     public async Task<ActionResult> SendFriendRequest(string targetId)
     {
         var currentUserId = User.GetMemberId();
@@ -100,7 +100,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
         return BadRequest("Failed to remove friend/request.");
     }
 
-    [HttpGet("friends")]
+    [HttpGet]
     public async Task<ActionResult<IEnumerable<object>>> GetFriends()
     {
         var currentUserId = User.GetMemberId();
