@@ -10,4 +10,5 @@ public class MemberFriend
 
     public required string FriendId { get; set; }
     public Member Friend { get; set; } = null!;
+    public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;
 }

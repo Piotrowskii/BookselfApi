@@ -5,6 +5,7 @@ using Bookself.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 
 namespace Bookself.Controllers;
@@ -52,7 +53,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
     }
 
     [HttpPost("accept/{requesterId}")]
-    public async Task<ActionResult> AcceptFriendrequest(string requesterId)
+    public async Task<ActionResult> AcceptFriendRequest(string requesterId)
     {
         var currentUserId = User.GetMemberId();
 
@@ -65,12 +66,14 @@ public class FriendsController(AppDbContext context) : BaseApiController
             return NotFound("No pending friend requests found.");
 
         friendRequest.FriendshipStatus = FriendshipStatus.accepted;
+        friendRequest.ModifiedAt = DateTime.UtcNow;
 
         var acceptedFriendship = new MemberFriend
         {
             MemberId = currentUserId!,
             FriendId = requesterId,
-            FriendshipStatus = FriendshipStatus.accepted
+            FriendshipStatus = FriendshipStatus.accepted,
+            ModifiedAt = DateTime.UtcNow
         };
 
         context.MemberFriends.Add(acceptedFriendship);
@@ -113,7 +116,8 @@ public class FriendsController(AppDbContext context) : BaseApiController
                 DisplayName = x.Friend.DisplayName,
                 ImageUrl = x.Friend.ImageUrl,
                 Country = x.Friend.Country,
-                Description = x.Friend.Description
+                Description = x.Friend.Description,
+                ModifiedAt = x.ModifiedAt
             })
             .ToListAsync();
 
@@ -133,7 +137,8 @@ public class FriendsController(AppDbContext context) : BaseApiController
                 DisplayName = x.Member.DisplayName,
                 ImageUrl = x.Member.ImageUrl,
                 Country = x.Friend.Country,
-                Description = x.Friend.Description
+                Description = x.Friend.Description,
+                ModifiedAt = x.ModifiedAt
             })
             .ToListAsync();
 

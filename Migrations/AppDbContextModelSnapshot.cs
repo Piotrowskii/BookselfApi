@@ -311,6 +311,9 @@ namespace Bookself.Migrations
                     b.Property<int>("FriendshipStatus")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("MemberId", "FriendId");
 
                     b.HasIndex("FriendId");
