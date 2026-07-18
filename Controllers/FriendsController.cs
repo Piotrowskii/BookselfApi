@@ -51,7 +51,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
         return BadRequest("Failed to send friend request.");
     }
 
-    [HttpPost("accept-request/{requesterId}")]
+    [HttpPost("accept/{requesterId}")]
     public async Task<ActionResult> AcceptFriendrequest(string requesterId)
     {
         var currentUserId = User.GetMemberId();
@@ -80,7 +80,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
         return BadRequest("Failed to accept friend request.");
     }
 
-    [HttpDelete("remove-friend/{friendId}")]
+    [HttpDelete("remove/{friendId}")]
     public async Task<ActionResult> RemoveFriendOrRequest(string friendId)
     {
         var currentUserId = User.GetMemberId();
@@ -100,7 +100,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
         return BadRequest("Failed to remove friend/request.");
     }
 
-    [HttpGet("get-friends")]
+    [HttpGet("friends")]
     public async Task<ActionResult<IEnumerable<object>>> GetFriends()
     {
         var currentUserId = User.GetMemberId();
@@ -111,14 +111,16 @@ public class FriendsController(AppDbContext context) : BaseApiController
             {
                 Id = x.FriendId,
                 DisplayName = x.Friend.DisplayName,
-                ImageUrl = x.Friend.ImageUrl
+                ImageUrl = x.Friend.ImageUrl,
+                Country = x.Friend.Country,
+                Description = x.Friend.Description
             })
             .ToListAsync();
 
         return Ok(friends);
     }
 
-    [HttpGet("pending-requests")]
+    [HttpGet("requests")]
     public async Task<ActionResult<IEnumerable<object>>> GetPendingRequests()
     {
         var currentUserId = User.GetMemberId();
@@ -129,7 +131,9 @@ public class FriendsController(AppDbContext context) : BaseApiController
             {
                 Id = x.Member.Id,
                 DisplayName = x.Member.DisplayName,
-                ImageUrl = x.Member.ImageUrl
+                ImageUrl = x.Member.ImageUrl,
+                Country = x.Friend.Country,
+                Description = x.Friend.Description
             })
             .ToListAsync();
 
