@@ -1,6 +1,6 @@
 namespace Bookself.DTOs;
 
-public class MemberDto
+public class MemberFriendDto
 {
     public required string Id { get; set; }
     public required string DisplayName { get; set; }

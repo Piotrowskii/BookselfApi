@@ -110,7 +110,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
 
         var friends = await context.MemberFriends
             .Where(x => x.MemberId == currentUserId && x.FriendshipStatus == FriendshipStatus.accepted)
-            .Select(x => new MemberDto
+            .Select(x => new MemberFriendDto
             {
                 Id = x.FriendId,
                 DisplayName = x.Friend.DisplayName,
@@ -131,7 +131,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
 
         var pendingRequests = await context.MemberFriends
             .Where(x => x.FriendId == currentUserId && x.FriendshipStatus == FriendshipStatus.pending)
-            .Select(x => new MemberDto
+            .Select(x => new MemberFriendDto
             {
                 Id = x.Member.Id,
                 DisplayName = x.Member.DisplayName,
