@@ -57,7 +57,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
     /// </summary>
     /// <remarks>
     /// Function changes the status of the original friend request to "accepted" and creates a mirror request.
-    /// <remarks>
+    /// </remarks>
     /// <param name="requesterId">ID of a user (MemberId) who sent the request.</param>
     /// <returns>
     /// <list type="bullet">
