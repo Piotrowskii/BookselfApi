@@ -33,6 +33,7 @@ public static class Seed
 
         // 3. Make them friends
         context.Add(new MemberFriend { MemberId = u1Id, FriendId = u2Id, FriendshipStatus = FriendshipStatus.accepted });
+        context.Add(new MemberFriend { MemberId = u2Id, FriendId = u1Id, FriendshipStatus = FriendshipStatus.accepted });
 
         // 4. Generate Bookshelves, Shelves, and Books for both users
         foreach (var userId in new[] { u1Id, u2Id })
