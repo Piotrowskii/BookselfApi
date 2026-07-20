@@ -52,6 +52,20 @@ public class FriendsController(AppDbContext context) : BaseApiController
         return BadRequest("Failed to send friend request.");
     }
 
+    /// <summary>
+    /// Accepts friend request and creates a mirror request.
+    /// </summary>
+    /// <remarks>
+    /// Function changes the status of the original friend request to "accepted" and creates a mirror request.
+    /// <remarks>
+    /// <param name="requesterId">ID of a user (MemberId) who sent the request.</param>
+    /// <returns>
+    /// <list type="bullet">
+    /// <item><b>200 Ok</b> - when friend request is successfully accepted.</item>
+    /// <item><b>404 Not Found</b> - when no friend request was found from the given user.</item>
+    /// <item><b>400 Bad Request</b> - in case of an issue while saving changes in the database.</item>
+    /// </list>
+    /// </returns>
     [HttpPost("accept/{requesterId}")]
     public async Task<ActionResult> AcceptFriendRequest(string requesterId)
     {
