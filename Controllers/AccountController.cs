@@ -24,12 +24,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         {
             Id = user.Id,
             DisplayName = registerDto.DisplayName,
-            Country = registerDto.Country,
-            SyncInfo = new SyncInfo
-            {
-                MemberId = user.Id,
-                Member = null!
-            }
+            Country = registerDto.Country
         };
 
         var result = await userManager.CreateAsync(user, registerDto.Password);

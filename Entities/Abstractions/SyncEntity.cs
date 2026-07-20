@@ -10,4 +10,6 @@ public abstract class SyncEntity
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public bool IsDeleted { get; set; } = false;
+
+    public long RowVersion { get; set; }
 }

@@ -23,6 +23,8 @@ namespace Bookself.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("GlobalRowVersionSeq");
+
             modelBuilder.Entity("Bookself.Entities.AppUser", b =>
                 {
                     b.Property<string>("Id")
@@ -109,6 +111,12 @@ namespace Bookself.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -209,6 +217,12 @@ namespace Bookself.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')");
+
                     b.Property<Guid?>("ShelfBookId")
                         .HasColumnType("uuid");
 
@@ -243,6 +257,12 @@ namespace Bookself.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -268,6 +288,12 @@ namespace Bookself.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')");
+
                     b.Property<Guid>("ShelfId")
                         .HasColumnType("uuid");
 
@@ -282,22 +308,6 @@ namespace Bookself.Migrations
                     b.HasIndex("ShelfId");
 
                     b.ToTable("ShelfBooks");
-                });
-
-            modelBuilder.Entity("Bookself.Entities.SyncInfo", b =>
-                {
-                    b.Property<string>("MemberId")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("LastSyncDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("SyncToken")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("MemberId");
-
-                    b.ToTable("SyncInfos");
                 });
 
             modelBuilder.Entity("MemberFriend", b =>
@@ -523,17 +533,6 @@ namespace Bookself.Migrations
                     b.Navigation("Shelf");
                 });
 
-            modelBuilder.Entity("Bookself.Entities.SyncInfo", b =>
-                {
-                    b.HasOne("Bookself.Entities.Member", "Member")
-                        .WithOne("SyncInfo")
-                        .HasForeignKey("Bookself.Entities.SyncInfo", "MemberId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Member");
-                });
-
             modelBuilder.Entity("MemberFriend", b =>
                 {
                     b.HasOne("Bookself.Entities.Member", "Friend")
@@ -627,9 +626,6 @@ namespace Bookself.Migrations
                     b.Navigation("Books");
 
                     b.Navigation("Friendships");
-
-                    b.Navigation("SyncInfo")
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>
