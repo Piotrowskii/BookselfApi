@@ -136,8 +136,8 @@ public class FriendsController(AppDbContext context) : BaseApiController
                 Id = x.Member.Id,
                 DisplayName = x.Member.DisplayName,
                 ImageUrl = x.Member.ImageUrl,
-                Country = x.Friend.Country,
-                Description = x.Friend.Description,
+                Country = x.Member.Country,
+                Description = x.Member.Description,
                 ModifiedAt = x.ModifiedAt
             })
             .ToListAsync();
