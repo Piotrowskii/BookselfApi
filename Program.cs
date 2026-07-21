@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Bookself.Data;
 using Bookself.Entities;
 using Bookself.Services;
@@ -72,6 +73,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("GuestRateLimit", context =>
+    {
+        if (context.User.Identity?.IsAuthenticated == true)
+        {
+            return RateLimitPartition.GetNoLimiter("AuthenticatedUser");
+        }
+
+        var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown-ip";
+
+        return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+        {
+            // Max 5 requests every 1 minute. Requests above limit are rejected (QueueLimit = 0)
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        });
+    });
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -106,6 +131,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 app.MapControllers();
 

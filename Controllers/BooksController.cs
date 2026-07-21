@@ -1,6 +1,7 @@
 using Bookself.DTOs;
 using Bookself.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bookself.Controllers;
 
@@ -13,6 +14,7 @@ public class BooksController : BaseApiController
         _bookService = bookService;
     }
 
+    [EnableRateLimiting("GuestRateLimit")]
     [HttpGet("search/{isbn}")]
     public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbn(string isbn)
     {
