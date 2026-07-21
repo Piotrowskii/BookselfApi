@@ -16,7 +16,6 @@ public class Member
     public List<MemberFriend> Friendships { get; set; } = [];
     public List<MemberBook> Books {get; set;} = [];
     public List<Bookshelf> BookShelves {get; set;} = [];
-    public required SyncInfo SyncInfo {get; set;}
 
     [ForeignKey(nameof(Id))]
     public AppUser AppUser {get; set;} = null!;

@@ -1,4 +1,5 @@
 ﻿using Bookself.Entities;
+using Bookself.Entities.Abstractions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +14,24 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     public DbSet<MemberFriend> MemberFriends {get ;set;}
     public DbSet<Shelf> Shelves {get ;set;}
     public DbSet<ShelfBook> ShelfBooks {get ;set;}
-    public DbSet<SyncInfo> SyncInfos {get ; set ;}
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
+
+    modelBuilder.HasSequence<long>("GlobalRowVersionSeq");
+
+    foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+    {
+        if (typeof(SyncEntity).IsAssignableFrom(entityType.ClrType))
+        {
+            modelBuilder.Entity(entityType.ClrType)
+                .Property("RowVersion")
+                .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')")
+                .ValueGeneratedOnAddOrUpdate()
+                .IsConcurrencyToken();
+        }
+    }
     
     // IsbnBook <---> MemberBook
     modelBuilder.Entity<MemberBook>()
@@ -82,13 +96,6 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         .HasOne(x => x.MemberBook)
         .WithOne(x => x.ShelfBook)
         .HasForeignKey<ShelfBook>(x => x.MemberBookId)
-        .OnDelete(DeleteBehavior.Cascade);
-        
-    // Member <---> SyncInfo
-    modelBuilder.Entity<SyncInfo>()
-        .HasOne(x => x.Member)
-        .WithOne(x => x.SyncInfo)
-        .HasForeignKey<SyncInfo>(x => x.MemberId)
         .OnDelete(DeleteBehavior.Cascade);
   }
 }
