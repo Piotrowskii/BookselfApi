@@ -26,8 +26,8 @@ public class BooksController : BaseApiController
     /// <returns>
     /// <list type="bullet">
     /// <item><b>200 Ok</b> - when a book is found</item>
-    /// <item><b>400 Not Found</b> - if the provided ISBN is null, empty, or consists only of whitespace.</item>
-    /// <item><b>400 Bad Request</b> - if no book could be found with the specified ISBN.</item>
+    /// <item><b>400 Bad Request</b> - if the provided ISBN is null, empty, or consists only of whitespace.</item>
+    /// <item><b>404 Not Found</b> - if no book could be found with the specified ISBN.</item>
     /// <item><b>429 Too Many Requests</b> - if a guest user sends too many requests.</item>
     /// </list>
     /// </returns> 
