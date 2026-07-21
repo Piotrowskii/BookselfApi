@@ -88,8 +88,7 @@ builder.Services.AddRateLimiter(options =>
 
         return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
         {
-            // Max 5 requests every 1 minute. Requests above limit are rejected (QueueLimit = 0)
-            PermitLimit = 5,
+            PermitLimit = 15,
             Window = TimeSpan.FromMinutes(1),
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
             QueueLimit = 0
