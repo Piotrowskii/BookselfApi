@@ -80,7 +80,7 @@ namespace Bookself.Migrations
 
             foreach (var table in syncTables)
             {
-                migrationBuilder.Sql($"DROP TRIGGER IF EXISTS trg_{table}_update_rowversion ON \"{table}\";");
+                migrationBuilder.Sql($"DROP TRIGGER IF EXISTS trg_{table}_update_row_version ON \"{table}\";");
             }
             
             migrationBuilder.Sql("DROP FUNCTION IF EXISTS update_row_version;");

@@ -22,16 +22,16 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     modelBuilder.HasSequence<long>("GlobalRowVersionSeq");
 
     foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+    {
+        if (typeof(SyncEntity).IsAssignableFrom(entityType.ClrType))
         {
-            if (typeof(SyncEntity).IsAssignableFrom(entityType.ClrType))
-            {
-                modelBuilder.Entity(entityType.ClrType)
-                    .Property("RowVersion")
-                    .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')")
-                    .ValueGeneratedOnAddOrUpdate()
-                    .IsConcurrencyToken();
-            }
+            modelBuilder.Entity(entityType.ClrType)
+                .Property("RowVersion")
+                .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')")
+                .ValueGeneratedOnAddOrUpdate()
+                .IsConcurrencyToken();
         }
+    }
     
     // IsbnBook <---> MemberBook
     modelBuilder.Entity<MemberBook>()
