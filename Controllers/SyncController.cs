@@ -1,6 +1,8 @@
 using Bookself.Data;
 using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Entities.Abstractions;
+using Bookself.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,75 +11,36 @@ using System.Security.Claims;
 namespace Bookself.Controllers;
 
 [Authorize]
-[ApiController]
-[Route("api/[controller]")]
-public class SyncController : ControllerBase
+public class SyncController(AppDbContext context) : BaseApiController
 {
-    private readonly AppDbContext _context;
-
-    public SyncController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpPost]
     public async Task<ActionResult<SyncResponseDto>> Sync([FromBody] SyncRequestDto request)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+        var currentUserId = User.GetMemberId();
         
-        await ProcessMemberBooksAsync(request.Changes.MemberBooks, userId);
-        await ProcessBookshelvesAsync(request.Changes.Bookshelves, userId);
-        await ProcessShelvesAsync(request.Changes.Shelves);
-        await ProcessShelfBooksAsync(request.Changes.ShelfBooks);
+        await ProcessMemberBooksAsync(request.Changes.MemberBooks, currentUserId);
+        await ProcessBookshelvesAsync(request.Changes.Bookshelves, currentUserId);
+        await ProcessShelvesAsync(request.Changes.Shelves, currentUserId);
+        await ProcessShelfBooksAsync(request.Changes.ShelfBooks, currentUserId);
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
-        var updatedMemberBooks = await _context.MemberBooks
+        var updatedMemberBooks = await context.MemberBooks
             .Include(mb => mb.IsbnBook)
-            .Where(mb => mb.MemberId == userId && mb.RowVersion > request.LastRowVersion)
-            .Select(mb => new MemberBookSyncDto
-            {
-                Id = mb.Id, UpdatedAt = mb.UpdatedAt, IsDeleted = mb.IsDeleted, RowVersion = mb.RowVersion,
-                IsFavourite = mb.IsFavourite, Title = mb.Title, Authors = mb.Authors, BookStatus = mb.BookStatus,
-                AddedAt = mb.AddedAt, Isbn = mb.Isbn, MemberId = mb.MemberId, ShelfBookId = mb.ShelfBookId,
-                // Używamy Twojego istniejącego DTO:
-                IsbnBook = mb.IsbnBook != null ? new IsbnBookDetailsDto 
-                {
-                    Isbn = mb.IsbnBook.Isbn,
-                    Title = mb.IsbnBook.Title,
-                    Description = mb.IsbnBook.Description,
-                    Publisher = mb.IsbnBook.Publisher,
-                    YearPublished = mb.IsbnBook.YearPublished,
-                    Language = mb.IsbnBook.Language,
-                    CoverUrl = mb.IsbnBook.CoverUrl,
-                    Authors = mb.IsbnBook.Authors
-                } : null
-            }).ToListAsync();
+            .Where(mb => mb.MemberId == currentUserId && mb.RowVersion > request.LastRowVersion)
+            .ToListAsync();
 
-        var updatedBookshelves = await _context.Bookshelves
-            .Where(bs => bs.MemberId == userId && bs.RowVersion > request.LastRowVersion)
-            .Select(bs => new BookshelfSyncDto
-            {
-                Id = bs.Id, UpdatedAt = bs.UpdatedAt, IsDeleted = bs.IsDeleted, RowVersion = bs.RowVersion,
-                Name = bs.Name, MemberId = bs.MemberId
-            }).ToListAsync();
+        var updatedBookshelves = await context.Bookshelves
+            .Where(bs => bs.MemberId == currentUserId && bs.RowVersion > request.LastRowVersion)
+            .ToListAsync();
 
-        var updatedShelves = await _context.Shelves
-            .Where(s => s.Bookshelf.MemberId == userId && s.RowVersion > request.LastRowVersion)
-            .Select(s => new ShelfSyncDto
-            {
-                Id = s.Id, UpdatedAt = s.UpdatedAt, IsDeleted = s.IsDeleted, RowVersion = s.RowVersion,
-                Order = s.Order, BookshelfId = s.BookshelfId
-            }).ToListAsync();
+        var updatedShelves = await context.Shelves
+            .Where(s => s.Bookshelf.MemberId == currentUserId && s.RowVersion > request.LastRowVersion)
+            .ToListAsync();
 
-        var updatedShelfBooks = await _context.ShelfBooks
-            .Where(sb => sb.MemberBook.MemberId == userId && sb.RowVersion > request.LastRowVersion)
-            .Select(sb => new ShelfBookSyncDto
-            {
-                Id = sb.Id, UpdatedAt = sb.UpdatedAt, IsDeleted = sb.IsDeleted, RowVersion = sb.RowVersion,
-                Order = sb.Order, MemberBookId = sb.MemberBookId, ShelfId = sb.ShelfId
-            }).ToListAsync();
+        var updatedShelfBooks = await context.ShelfBooks
+            .Where(sb => sb.MemberBook.MemberId == currentUserId && sb.RowVersion > request.LastRowVersion)
+            .ToListAsync();
 
         long newRowVersion = request.LastRowVersion;
 
@@ -91,10 +54,10 @@ public class SyncController : ControllerBase
             NewRowVersion = newRowVersion,
             Updates = new SyncPayloadDto
             {
-                MemberBooks = updatedMemberBooks,
-                Bookshelves = updatedBookshelves,
-                Shelves = updatedShelves,
-                ShelfBooks = updatedShelfBooks
+                MemberBooks = updatedMemberBooks.Select(x => x.ToSyncDto()).ToList(),
+                Bookshelves = updatedBookshelves.Select(x => x.ToSyncDto()).ToList(),
+                Shelves = updatedShelves.Select(x => x.ToSyncDto()).ToList(),
+                ShelfBooks = updatedShelfBooks.Select(x => x.ToSyncDto()).ToList()
             }
         };
 
@@ -106,37 +69,34 @@ public class SyncController : ControllerBase
         if (incoming == null || incoming.Count == 0) return;
         foreach (var dto in incoming)
         {
-            if (!string.IsNullOrEmpty(dto.Isbn) && dto.IsbnBook != null)
+            var isbn = dto.Isbn;
+            if (!string.IsNullOrEmpty(isbn))
             {
-                var existingIsbnBook = await _context.IsbnBooks.FindAsync(dto.Isbn);
+                var existingIsbnBook = await context.IsbnBooks.FindAsync(isbn);
                 if (existingIsbnBook == null)
                 {
-                    _context.IsbnBooks.Add(new IsbnBook
-                    {
-                        Isbn = dto.IsbnBook.Isbn,
-                        Title = dto.IsbnBook.Title,
-                        Description = dto.IsbnBook.Description,
-                        Publisher = dto.IsbnBook.Publisher,
-                        YearPublished = dto.IsbnBook.YearPublished,
-                        Language = dto.IsbnBook.Language,
-                        CoverUrl = dto.IsbnBook.CoverUrl,
-                        Authors = dto.IsbnBook.Authors
-                    });
+                    isbn = null;
                 }
             }
 
             var dateToSet = dto.UpdatedAt > DateTime.UtcNow ? DateTime.UtcNow : dto.UpdatedAt;
-            var existing = await _context.MemberBooks.FindAsync(dto.Id);
+            var existing = await context.MemberBooks.FindAsync(dto.Id);
 
             if (existing == null)
             {
-                _context.MemberBooks.Add(new MemberBook
+                context.MemberBooks.Add(new MemberBook
                 {
-                    Id = dto.Id, UpdatedAt = dateToSet, IsDeleted = dto.IsDeleted,
-                    IsFavourite = dto.IsFavourite, Title = dto.Title, Authors = dto.Authors,
-                    BookStatus = dto.BookStatus, AddedAt = dto.AddedAt, 
-                    Isbn = dto.Isbn,
-                    MemberId = userId, ShelfBookId = dto.ShelfBookId
+                    Id = dto.Id,
+                    UpdatedAt = dateToSet,
+                    IsDeleted = dto.IsDeleted,
+                    IsFavourite = dto.IsFavourite,
+                    Title = dto.Title,
+                    Authors = dto.Authors,
+                    BookStatus = dto.BookStatus,
+                    AddedAt = dto.AddedAt,
+                    Isbn = isbn,
+                    MemberId = userId,
+                    ShelfBookId = dto.ShelfBookId
                 });
             }
             else if (dateToSet > existing.UpdatedAt)
@@ -148,7 +108,7 @@ public class SyncController : ControllerBase
                 existing.Authors = dto.Authors;
                 existing.BookStatus = dto.BookStatus;
                 existing.AddedAt = dto.AddedAt;
-                existing.Isbn = dto.Isbn;
+                existing.Isbn = isbn;
                 existing.ShelfBookId = dto.ShelfBookId;
             }
         }
@@ -160,11 +120,18 @@ public class SyncController : ControllerBase
         foreach (var dto in incoming)
         {
             var dateToSet = dto.UpdatedAt > DateTime.UtcNow ? DateTime.UtcNow : dto.UpdatedAt;
-            var existing = await _context.Bookshelves.FindAsync(dto.Id);
+            var existing = await context.Bookshelves.FindAsync(dto.Id);
 
             if (existing == null)
             {
-                _context.Bookshelves.Add(new Bookshelf { Id = dto.Id, UpdatedAt = dateToSet, IsDeleted = dto.IsDeleted, Name = dto.Name, MemberId = userId });
+                context.Bookshelves.Add(new Bookshelf 
+                {
+                    Id = dto.Id,
+                    UpdatedAt = dateToSet,
+                    IsDeleted = dto.IsDeleted,
+                    Name = dto.Name,
+                    MemberId = userId
+                });
             }
             else if (dateToSet > existing.UpdatedAt)
             {
@@ -175,20 +142,33 @@ public class SyncController : ControllerBase
         }
     }
 
-    private async Task ProcessShelvesAsync(List<ShelfSyncDto> incoming)
+    private async Task ProcessShelvesAsync(List<ShelfSyncDto> incoming, string userId)
     {
         if (incoming == null || incoming.Count == 0) return;
         foreach (var dto in incoming)
         {
+            var bookshelf = await context.Bookshelves.FindAsync(dto.BookshelfId);
+            if (bookshelf == null || bookshelf.MemberId != userId) continue;
+
             var dateToSet = dto.UpdatedAt > DateTime.UtcNow ? DateTime.UtcNow : dto.UpdatedAt;
-            var existing = await _context.Shelves.FindAsync(dto.Id);
+            var existing = await context.Shelves.FindAsync(dto.Id);
 
             if (existing == null)
             {
-                _context.Shelves.Add(new Shelf { Id = dto.Id, UpdatedAt = dateToSet, IsDeleted = dto.IsDeleted, Order = dto.Order, BookshelfId = dto.BookshelfId });
+                context.Shelves.Add(new Shelf 
+                {
+                    Id = dto.Id,
+                    UpdatedAt = dateToSet,
+                    IsDeleted = dto.IsDeleted,
+                    Order = dto.Order,
+                    BookshelfId = dto.BookshelfId
+                });
             }
             else if (dateToSet > existing.UpdatedAt)
             {
+                var existingBookshelf = await context.Bookshelves.FindAsync(existing.BookshelfId);
+                if (existingBookshelf == null || existingBookshelf.MemberId != userId) continue;
+
                 existing.UpdatedAt = dateToSet;
                 existing.IsDeleted = dto.IsDeleted;
                 existing.Order = dto.Order;
@@ -197,17 +177,31 @@ public class SyncController : ControllerBase
         }
     }
 
-    private async Task ProcessShelfBooksAsync(List<ShelfBookSyncDto> incoming)
+    private async Task ProcessShelfBooksAsync(List<ShelfBookSyncDto> incoming, string userId)
     {
         if (incoming == null || incoming.Count == 0) return;
         foreach (var dto in incoming)
         {
+            var shelf = await context.Shelves.Include(s => s.Bookshelf).FirstOrDefaultAsync(s => s.Id == dto.ShelfId);
+            if (shelf == null || shelf.Bookshelf.MemberId != userId) continue;
+
+            var memberBook = await context.MemberBooks.FindAsync(dto.MemberBookId);
+            if (memberBook == null || memberBook.MemberId != userId) continue;
+
             var dateToSet = dto.UpdatedAt > DateTime.UtcNow ? DateTime.UtcNow : dto.UpdatedAt;
-            var existing = await _context.ShelfBooks.FindAsync(dto.Id);
+            var existing = await context.ShelfBooks.FindAsync(dto.Id);
 
             if (existing == null)
             {
-                _context.ShelfBooks.Add(new ShelfBook { Id = dto.Id, UpdatedAt = dateToSet, IsDeleted = dto.IsDeleted, Order = dto.Order, MemberBookId = dto.MemberBookId, ShelfId = dto.ShelfId });
+                context.ShelfBooks.Add(new ShelfBook
+                {
+                    Id = dto.Id,
+                    UpdatedAt = dateToSet,
+                    IsDeleted = dto.IsDeleted,
+                    Order = dto.Order,
+                    MemberBookId = dto.MemberBookId,
+                    ShelfId = dto.ShelfId
+                });
             }
             else if (dateToSet > existing.UpdatedAt)
             {
@@ -220,7 +214,7 @@ public class SyncController : ControllerBase
         }
     }
     
-    private long GetMaxRowVersion<T>(List<T> entities, long currentMax) where T : SyncEntityDto
+    private long GetMaxRowVersion<T>(List<T> entities, long currentMax) where T : SyncEntity
     {
         if (entities == null || entities.Count == 0) return currentMax;
         return Math.Max(currentMax, entities.Max(e => e.RowVersion));
