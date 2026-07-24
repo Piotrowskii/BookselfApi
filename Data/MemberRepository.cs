@@ -13,15 +13,14 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
 
     public async Task<IReadOnlyList<Member>> GetMembersAsync(string displayName, string currentMemberId)
     {
-        var query = context.Members.Where(m => m.Id != currentMemberId).AsQueryable();
+        if (string.IsNullOrWhiteSpace(displayName)) return [];
+        
+        var searchedName = displayName.ToLower();
 
-        if (!string.IsNullOrWhiteSpace(displayName))
-        {
-            var searchedName = displayName.ToLower();
-            query = query.Where(m => m.DisplayName.ToLower().Contains(searchedName));
-        }
-
-        query = query.Take(50);
+        var query = context.Members
+            .Where(m => m.Id != currentMemberId)
+            .Where(m => m.DisplayName.ToLower().Contains(searchedName))
+            .Take(50);
 
         return await query.ToListAsync();
     }
