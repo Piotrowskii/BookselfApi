@@ -12,7 +12,6 @@ public static class SyncDtoExtensions
             Id = mb.Id,
             UpdatedAt = mb.UpdatedAt,
             IsDeleted = mb.IsDeleted,
-            RowVersion = mb.RowVersion,
             IsFavourite = mb.IsFavourite,
             Title = mb.Title,
             Authors = mb.Authors,
@@ -32,7 +31,6 @@ public static class SyncDtoExtensions
             Id = bs.Id,
             UpdatedAt = bs.UpdatedAt,
             IsDeleted = bs.IsDeleted,
-            RowVersion = bs.RowVersion,
             Name = bs.Name,
             MemberId = bs.MemberId
         };
@@ -45,20 +43,18 @@ public static class SyncDtoExtensions
             Id = s.Id,
             UpdatedAt = s.UpdatedAt,
             IsDeleted = s.IsDeleted,
-            RowVersion = s.RowVersion,
             Order = s.Order,
             BookshelfId = s.BookshelfId
         };
     }
 
-        public static ShelfBookSyncDto ToSyncDto(this ShelfBook sb)
+    public static ShelfBookSyncDto ToSyncDto(this ShelfBook sb)
     {
         return new ShelfBookSyncDto
         {
             Id = sb.Id,
             UpdatedAt = sb.UpdatedAt,
             IsDeleted = sb.IsDeleted,
-            RowVersion = sb.RowVersion,
             Order = sb.Order,
             MemberBookId = sb.MemberBookId,
             ShelfId = sb.ShelfId
