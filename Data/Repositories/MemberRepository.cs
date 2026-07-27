@@ -1,5 +1,4 @@
 using Bookself.Entities;
-using Bookself.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Data;

@@ -1,5 +1,6 @@
 using System.Diagnostics.Tracing;
 using Bookself.Data;
+using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
 using Bookself.Extensions;
@@ -8,14 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Services;
 
-public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookProviders) : IBookService
+public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> bookProviders) : IBookService
 {
-    private readonly AppDbContext _context = context;
+    private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly IEnumerable<IBookProvider> _bookProviders = bookProviders;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
-        var cachedBook = await _context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
+        var cachedBook = await _unitOfWork.BookRepository.GetByIsbnAsync(isbn);
         if (cachedBook != null)
         {
             return cachedBook.ToDto();
@@ -90,18 +91,18 @@ public class BookService(AppDbContext context, IEnumerable<IBookProvider> bookPr
             Authors = finalBook.Authors,
         };
 
-        _context.IsbnBooks.Add(newBook);
+        _unitOfWork.BookRepository.Add(newBook);
 
         try
         {
-            await _context.SaveChangesAsync();
+            await _unitOfWork.Complete();
         }
-        catch (DbUpdateException)
+        catch (Exception)
         {
             // Detach the newBook entity to avoid tracking issues (e.g. if two clients try to add the same book at the same time)
-            _context.Entry(newBook).State = EntityState.Detached;
+            _unitOfWork.BookRepository.Detach(newBook);
 
-            var existingBook = await _context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
+            var existingBook = await _unitOfWork.BookRepository.GetByIsbnAsync(isbn);
             if (existingBook != null)
             {
                 return existingBook.ToDto();

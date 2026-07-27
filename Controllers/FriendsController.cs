@@ -1,4 +1,5 @@
 using Bookself.Data;
+using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
 using Bookself.Extensions;
@@ -11,7 +12,7 @@ using System.Security.Claims;
 namespace Bookself.Controllers;
 
 [Authorize]
-public class FriendsController(AppDbContext context) : BaseApiController
+public class FriendsController(IUnitOfWork unitOfWork) : BaseApiController
 {
     [HttpPost("request/{targetId}")]
     public async Task<ActionResult> SendFriendRequest(string targetId)
@@ -21,14 +22,11 @@ public class FriendsController(AppDbContext context) : BaseApiController
         if (currentUserId == targetId)
             return BadRequest("You can't add yourself to friends.");
 
-        var targetMember = await context.Members.FindAsync(targetId);
+        var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(targetId);
         if (targetMember == null)
             return NotFound("User not found.");
 
-        var existingRelationship = await context.MemberFriends
-            .FirstOrDefaultAsync(x =>
-                (x.MemberId == currentUserId && x.FriendId == targetId) ||
-                (x.MemberId == targetId && x.FriendId == currentUserId));
+        var existingRelationship = await unitOfWork.FriendRepository.FindAnyRelationshipAsync(currentUserId, targetId);
 
         if (existingRelationship != null)
         {
@@ -45,9 +43,9 @@ public class FriendsController(AppDbContext context) : BaseApiController
             FriendshipStatus = FriendshipStatus.pending
         };
 
-        context.MemberFriends.Add(friendRequest);
+        unitOfWork.FriendRepository.AddFriendRequest(friendRequest);
 
-        if (await context.SaveChangesAsync() > 0) return Ok();
+        if (await unitOfWork.Complete()) return Ok();
 
         return BadRequest("Failed to send friend request.");
     }
@@ -71,10 +69,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
     {
         var currentUserId = User.GetMemberId();
 
-        var friendRequest = await context.MemberFriends
-            .FirstOrDefaultAsync(x => x.MemberId == requesterId
-            && x.FriendId == currentUserId
-            && x.FriendshipStatus == FriendshipStatus.pending);
+        var friendRequest = await unitOfWork.FriendRepository.GetPendingRequestAsync(requesterId, currentUserId);
 
         if (friendRequest == null)
             return NotFound("No pending friend requests found.");
@@ -90,9 +85,9 @@ public class FriendsController(AppDbContext context) : BaseApiController
             ModifiedAt = DateTime.UtcNow
         };
 
-        context.MemberFriends.Add(acceptedFriendship);
+        unitOfWork.FriendRepository.AddFriendRequest(acceptedFriendship);
 
-        if (await context.SaveChangesAsync() > 0) return Ok();
+        if (await unitOfWork.Complete()) return Ok();
 
         return BadRequest("Failed to accept friend request.");
     }
@@ -102,17 +97,14 @@ public class FriendsController(AppDbContext context) : BaseApiController
     {
         var currentUserId = User.GetMemberId();
 
-        var relationships = await context.MemberFriends
-            .Where(x => (x.MemberId == currentUserId && x.FriendId == friendId) ||
-                (x.MemberId == friendId && x.FriendId == currentUserId))
-            .ToListAsync();
+        var relationships = await unitOfWork.FriendRepository.GetRelationshipsBetweenAsync(currentUserId, friendId);
 
         if (!relationships.Any())
             return NotFound("No relationship to delete.");
 
-        context.MemberFriends.RemoveRange(relationships);
+        unitOfWork.FriendRepository.RemoveRange(relationships);
 
-        if (await context.SaveChangesAsync() > 0) return Ok();
+        if (await unitOfWork.Complete()) return Ok();
 
         return BadRequest("Failed to remove friend/request.");
     }
@@ -122,18 +114,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
     {
         var currentUserId = User.GetMemberId();
 
-        var friends = await context.MemberFriends
-            .Where(x => x.MemberId == currentUserId && x.FriendshipStatus == FriendshipStatus.accepted)
-            .Select(x => new MemberFriendDto
-            {
-                Id = x.FriendId,
-                DisplayName = x.Friend.DisplayName,
-                ImageUrl = x.Friend.ImageUrl,
-                Country = x.Friend.Country,
-                Description = x.Friend.Description,
-                ModifiedAt = x.ModifiedAt
-            })
-            .ToListAsync();
+        var friends = await unitOfWork.FriendRepository.GetFriendsAsync(currentUserId);
 
         return Ok(friends);
     }
@@ -143,18 +124,7 @@ public class FriendsController(AppDbContext context) : BaseApiController
     {
         var currentUserId = User.GetMemberId();
 
-        var pendingRequests = await context.MemberFriends
-            .Where(x => x.FriendId == currentUserId && x.FriendshipStatus == FriendshipStatus.pending)
-            .Select(x => new MemberFriendDto
-            {
-                Id = x.Member.Id,
-                DisplayName = x.Member.DisplayName,
-                ImageUrl = x.Member.ImageUrl,
-                Country = x.Member.Country,
-                Description = x.Member.Description,
-                ModifiedAt = x.ModifiedAt
-            })
-            .ToListAsync();
+        var pendingRequests = await unitOfWork.FriendRepository.GetPendingRequestsAsync(currentUserId);
 
         return Ok(pendingRequests);
     }
