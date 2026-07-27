@@ -26,13 +26,13 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
         await unitOfWork.Complete();
 
-        var updatedMemberBooks = await unitOfWork.SyncRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
+        var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
 
-        var updatedBookshelves = await unitOfWork.SyncRepository.GetUpdatedBookshelvesAsync(currentUserId, request.LastRowVersion);
+        var updatedBookshelves = await unitOfWork.BookshelfRepository.GetUpdatedBookshelvesAsync(currentUserId, request.LastRowVersion);
 
-        var updatedShelves = await unitOfWork.SyncRepository.GetUpdatedShelvesAsync(currentUserId, request.LastRowVersion);
+        var updatedShelves = await unitOfWork.ShelfRepository.GetUpdatedShelvesAsync(currentUserId, request.LastRowVersion);
 
-        var updatedShelfBooks = await unitOfWork.SyncRepository.GetUpdatedShelfBooksAsync(currentUserId, request.LastRowVersion);
+        var updatedShelfBooks = await unitOfWork.ShelfBookRepository.GetUpdatedShelfBooksAsync(currentUserId, request.LastRowVersion);
 
         long newRowVersion = request.LastRowVersion;
 
@@ -62,7 +62,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingBooks = await unitOfWork.SyncRepository.GetExistingMemberBooksAsync(ids, userId);
+        var existingBooks = await unitOfWork.MemberBookRepository.GetExistingMemberBooksAsync(ids, userId);
 
         var isnbs = incoming
             .Where(d => !string.IsNullOrEmpty(d.Isbn))
@@ -70,7 +70,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             .Distinct()
             .ToList();
 
-        var validIsbns = await unitOfWork.SyncRepository.GetValidIsbnsAsync(isnbs);
+        var validIsbns = await unitOfWork.MemberBookRepository.GetValidIsbnsAsync(isnbs);
 
         foreach (var dto in incoming)
         {
@@ -79,7 +79,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
             if (!existingBooks.TryGetValue(dto.Id, out var existing))
             {
-                unitOfWork.SyncRepository.AddMemberBook(new MemberBook
+                unitOfWork.MemberBookRepository.AddMemberBook(new MemberBook
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
@@ -115,7 +115,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingBookshelves = await unitOfWork.SyncRepository.GetExistingBookshelvesAsync(ids, userId);
+        var existingBookshelves = await unitOfWork.BookshelfRepository.GetExistingBookshelvesAsync(ids, userId);
 
         foreach (var dto in incoming)
         {
@@ -123,7 +123,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
             if (!existingBookshelves.TryGetValue(dto.Id, out var bookshelf))
             {
-                unitOfWork.SyncRepository.AddBookshelf(new Bookshelf 
+                unitOfWork.BookshelfRepository.AddBookshelf(new Bookshelf 
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
@@ -149,11 +149,11 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             .Distinct()
             .ToList();
 
-        var ownedBookshelfIds = await unitOfWork.SyncRepository.GetOwnedBookshelfIdsAsync(bookshelfIds, userId);
+        var ownedBookshelfIds = await unitOfWork.BookshelfRepository.GetOwnedBookshelfIdsAsync(bookshelfIds, userId);
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingShelves = await unitOfWork.SyncRepository.GetExistingShelvesAsync(ids, userId);
+        var existingShelves = await unitOfWork.ShelfRepository.GetExistingShelvesAsync(ids, userId);
 
         foreach (var dto in incoming)
         {
@@ -163,7 +163,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
             if (!existingShelves.TryGetValue(dto.Id, out var shelf))
             {
-                unitOfWork.SyncRepository.AddShelf(new Shelf 
+                unitOfWork.ShelfRepository.AddShelf(new Shelf 
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
@@ -190,17 +190,17 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             .Distinct()
             .ToList();
 
-        var ownedShelfIds = await unitOfWork.SyncRepository.GetOwnedShelfIdsAsync(shelfIds, userId);
+        var ownedShelfIds = await unitOfWork.ShelfRepository.GetOwnedShelfIdsAsync(shelfIds, userId);
 
         var memberBookIds = incoming.Select(d => d.MemberBookId)
             .Distinct()
             .ToList();
 
-        var ownedMemberBooksIds = await unitOfWork.SyncRepository.GetOwnedMemberBookIdsAsync(memberBookIds, userId);
+        var ownedMemberBooksIds = await unitOfWork.MemberBookRepository.GetOwnedMemberBookIdsAsync(memberBookIds, userId);
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingShelfBooks = await unitOfWork.SyncRepository.GetExistingShelfBooksAsync(ids, userId);
+        var existingShelfBooks = await unitOfWork.ShelfBookRepository.GetExistingShelfBooksAsync(ids, userId);
 
         foreach (var dto in incoming)
         {
@@ -210,7 +210,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
             if (!existingShelfBooks.TryGetValue(dto.Id, out var shelfBook))
             {
-                unitOfWork.SyncRepository.AddShelfBook(new ShelfBook
+                unitOfWork.ShelfBookRepository.AddShelfBook(new ShelfBook
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,

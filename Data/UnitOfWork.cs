@@ -6,15 +6,21 @@ namespace Bookself.Data;
 
 public class UnitOfWork(AppDbContext context) : IUnitOfWork
 {
-    private IMemberRepository? _memberRepository;
+private IMemberRepository? _memberRepository;
     private IBookRepository? _bookRepository;
-    private ISyncRepository? _syncRepository;
     private IFriendRepository? _friendRepository;
+    private IBookshelfRepository? _bookshelfRepository;
+    private IShelfRepository? _shelfRepository;
+    private IMemberBookRepository? _memberBookRepository;
+    private IShelfBookRepository? _shelfBookRepository;
 
-    public IMemberRepository MemberRepository => _memberRepository ?? new MemberRepository(context);
-        public IBookRepository BookRepository => _bookRepository ?? new BookRepository(context);
-    public ISyncRepository SyncRepository => _syncRepository ?? new SyncRepository(context);
-    public IFriendRepository FriendRepository => _friendRepository ?? new FriendRepository(context);
+    public IMemberRepository MemberRepository => _memberRepository ??= new MemberRepository(context);
+    public IBookRepository BookRepository => _bookRepository ??= new BookRepository(context);
+    public IFriendRepository FriendRepository => _friendRepository ??= new FriendRepository(context);
+    public IBookshelfRepository BookshelfRepository => _bookshelfRepository ??= new BookshelfRepository(context);
+    public IShelfRepository ShelfRepository => _shelfRepository ??= new ShelfRepository(context);
+    public IMemberBookRepository MemberBookRepository => _memberBookRepository ??= new MemberBookRepository(context);
+    public IShelfBookRepository ShelfBookRepository => _shelfBookRepository ??= new ShelfBookRepository(context);
 
     public async Task<bool> Complete()
     {

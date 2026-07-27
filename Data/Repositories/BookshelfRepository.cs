@@ -1,0 +1,36 @@
+using Bookself.Data.Repositories.Interfaces;
+using Bookself.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Bookself.Data.Repositories;
+
+public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
+{
+    public async Task<Dictionary<Guid, Bookshelf>> GetExistingBookshelvesAsync(List<Guid> ids, string userId)
+    {
+        return await context.Bookshelves
+            .Where(bs => ids.Contains(bs.Id) && bs.MemberId == userId)
+            .ToDictionaryAsync(bs => bs.Id);
+    }
+
+    public void AddBookshelf(Bookshelf bookshelf)
+    {
+        context.Bookshelves.Add(bookshelf);
+    }
+
+    public async Task<List<Bookshelf>> GetUpdatedBookshelvesAsync(string userId, long lastRowVersion)
+    {
+        return await context.Bookshelves
+            .Where(bs => bs.MemberId == userId && bs.RowVersion > lastRowVersion)
+            .ToListAsync();
+    }
+
+    public async Task<HashSet<Guid>> GetOwnedBookshelfIdsAsync(List<Guid> bookshelfIds, string userId)
+    {
+        return (await context.Bookshelves
+            .Where(bs => bookshelfIds.Contains(bs.Id) && bs.MemberId == userId)
+            .Select(bs => bs.Id)
+            .ToListAsync())
+            .ToHashSet();
+    }
+}

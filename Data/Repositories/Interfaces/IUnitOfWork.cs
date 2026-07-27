@@ -4,8 +4,11 @@ public interface IUnitOfWork
 {
     IMemberRepository MemberRepository { get; }
     IBookRepository BookRepository { get; }
-    ISyncRepository SyncRepository { get; }
     IFriendRepository FriendRepository { get; }
+    IBookshelfRepository BookshelfRepository { get; }
+    IShelfRepository ShelfRepository { get; }
+    IMemberBookRepository MemberBookRepository { get; }
+    IShelfBookRepository ShelfBookRepository { get; }
 
     Task<bool> Complete();
     bool HasChanges();
