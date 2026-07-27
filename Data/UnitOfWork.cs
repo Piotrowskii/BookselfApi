@@ -7,7 +7,7 @@ namespace Bookself.Data;
 public class UnitOfWork(AppDbContext context) : IUnitOfWork
 {
 private IMemberRepository? _memberRepository;
-    private IBookRepository? _bookRepository;
+    private IIsbnBookRepository? _isbnBookRepository;
     private IFriendRepository? _friendRepository;
     private IBookshelfRepository? _bookshelfRepository;
     private IShelfRepository? _shelfRepository;
@@ -15,7 +15,7 @@ private IMemberRepository? _memberRepository;
     private IShelfBookRepository? _shelfBookRepository;
 
     public IMemberRepository MemberRepository => _memberRepository ??= new MemberRepository(context);
-    public IBookRepository BookRepository => _bookRepository ??= new BookRepository(context);
+    public IIsbnBookRepository IsbnBookRepository => _isbnBookRepository ??= new IsbnBookRepository(context);
     public IFriendRepository FriendRepository => _friendRepository ??= new FriendRepository(context);
     public IBookshelfRepository BookshelfRepository => _bookshelfRepository ??= new BookshelfRepository(context);
     public IShelfRepository ShelfRepository => _shelfRepository ??= new ShelfRepository(context);

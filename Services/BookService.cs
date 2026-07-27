@@ -16,7 +16,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
-        var cachedBook = await _unitOfWork.BookRepository.GetByIsbnAsync(isbn);
+        var cachedBook = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(isbn);
         if (cachedBook != null)
         {
             return cachedBook.ToDto();
@@ -91,7 +91,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             Authors = finalBook.Authors,
         };
 
-        _unitOfWork.BookRepository.Add(newBook);
+        _unitOfWork.IsbnBookRepository.Add(newBook);
 
         try
         {
@@ -100,9 +100,9 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         catch (Exception)
         {
             // Detach the newBook entity to avoid tracking issues (e.g. if two clients try to add the same book at the same time)
-            _unitOfWork.BookRepository.Detach(newBook);
+            _unitOfWork.IsbnBookRepository.Detach(newBook);
 
-            var existingBook = await _unitOfWork.BookRepository.GetByIsbnAsync(isbn);
+            var existingBook = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(isbn);
             if (existingBook != null)
             {
                 return existingBook.ToDto();

@@ -3,7 +3,7 @@ namespace Bookself.Data.Repositories.Interfaces;
 public interface IUnitOfWork
 {
     IMemberRepository MemberRepository { get; }
-    IBookRepository BookRepository { get; }
+    IIsbnBookRepository IsbnBookRepository { get; }
     IFriendRepository FriendRepository { get; }
     IBookshelfRepository BookshelfRepository { get; }
     IShelfRepository ShelfRepository { get; }

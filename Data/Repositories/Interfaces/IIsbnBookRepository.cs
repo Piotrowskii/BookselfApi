@@ -2,7 +2,7 @@ using Bookself.Entities;
 
 namespace Bookself.Data.Repositories.Interfaces;
 
-public interface IBookRepository
+public interface IIsbnBookRepository
 {
     Task<IsbnBook?> GetByIsbnAsync(string isbn);
     void Add(IsbnBook book);

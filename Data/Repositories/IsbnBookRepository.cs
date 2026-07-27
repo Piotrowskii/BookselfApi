@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Data.Repositories;
 
-public class BookRepository(AppDbContext context) : IBookRepository
+public class IsbnBookRepository(AppDbContext context) : IIsbnBookRepository
 {
     public async Task<IsbnBook?> GetByIsbnAsync(string isbn)
     {

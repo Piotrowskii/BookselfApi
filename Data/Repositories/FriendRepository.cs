@@ -63,7 +63,7 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
             .Where(x => x.FriendId == userId && x.FriendshipStatus == FriendshipStatus.pending)
             .Select(x => new MemberFriendDto
             {
-                              Id = x.Member.Id,
+                Id = x.Member.Id,
                 DisplayName = x.Member.DisplayName,
                 ImageUrl = x.Member.ImageUrl,
                 Country = x.Member.Country,
