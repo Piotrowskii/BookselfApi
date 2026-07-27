@@ -1,4 +1,5 @@
 using Bookself.Data;
+using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
 using Bookself.Entities.Abstractions;
@@ -11,7 +12,7 @@ using System.Security.Claims;
 namespace Bookself.Controllers;
 
 [Authorize]
-public class SyncController(AppDbContext context) : BaseApiController
+public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 {
     [HttpPost]
     public async Task<ActionResult<SyncResponseDto>> Sync([FromBody] SyncRequestDto request)
@@ -23,24 +24,15 @@ public class SyncController(AppDbContext context) : BaseApiController
         await ProcessShelvesAsync(request.Changes.Shelves, currentUserId);
         await ProcessShelfBooksAsync(request.Changes.ShelfBooks, currentUserId);
 
-        await context.SaveChangesAsync();
+        await unitOfWork.Complete();
 
-        var updatedMemberBooks = await context.MemberBooks
-            .Include(mb => mb.IsbnBook)
-            .Where(mb => mb.MemberId == currentUserId && mb.RowVersion > request.LastRowVersion)
-            .ToListAsync();
+        var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
 
-        var updatedBookshelves = await context.Bookshelves
-            .Where(bs => bs.MemberId == currentUserId && bs.RowVersion > request.LastRowVersion)
-            .ToListAsync();
+        var updatedBookshelves = await unitOfWork.BookshelfRepository.GetUpdatedBookshelvesAsync(currentUserId, request.LastRowVersion);
 
-        var updatedShelves = await context.Shelves
-            .Where(s => s.Bookshelf.MemberId == currentUserId && s.RowVersion > request.LastRowVersion)
-            .ToListAsync();
+        var updatedShelves = await unitOfWork.ShelfRepository.GetUpdatedShelvesAsync(currentUserId, request.LastRowVersion);
 
-        var updatedShelfBooks = await context.ShelfBooks
-            .Where(sb => sb.MemberBook.MemberId == currentUserId && sb.RowVersion > request.LastRowVersion)
-            .ToListAsync();
+        var updatedShelfBooks = await unitOfWork.ShelfBookRepository.GetUpdatedShelfBooksAsync(currentUserId, request.LastRowVersion);
 
         long newRowVersion = request.LastRowVersion;
 
@@ -70,9 +62,7 @@ public class SyncController(AppDbContext context) : BaseApiController
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingBooks = await context.MemberBooks
-            .Where(mb => ids.Contains(mb.Id) && mb.MemberId == userId)
-            .ToDictionaryAsync(mb => mb.Id);
+        var existingBooks = await unitOfWork.MemberBookRepository.GetExistingMemberBooksAsync(ids, userId);
 
         var isnbs = incoming
             .Where(d => !string.IsNullOrEmpty(d.Isbn))
@@ -80,11 +70,7 @@ public class SyncController(AppDbContext context) : BaseApiController
             .Distinct()
             .ToList();
 
-        var validIsbns = (await context.IsbnBooks
-            .Where(b => isnbs.Contains(b.Isbn))
-            .Select(b => b.Isbn)
-            .ToListAsync())
-            .ToHashSet();
+        var validIsbns = await unitOfWork.MemberBookRepository.GetValidIsbnsAsync(isnbs);
 
         foreach (var dto in incoming)
         {
@@ -93,7 +79,7 @@ public class SyncController(AppDbContext context) : BaseApiController
 
             if (!existingBooks.TryGetValue(dto.Id, out var existing))
             {
-                context.MemberBooks.Add(new MemberBook
+                unitOfWork.MemberBookRepository.AddMemberBook(new MemberBook
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
@@ -129,9 +115,7 @@ public class SyncController(AppDbContext context) : BaseApiController
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingBookshelves = await context.Bookshelves
-            .Where(bs => ids.Contains(bs.Id) && bs.MemberId == userId)
-            .ToDictionaryAsync(bs => bs.Id);
+        var existingBookshelves = await unitOfWork.BookshelfRepository.GetExistingBookshelvesAsync(ids, userId);
 
         foreach (var dto in incoming)
         {
@@ -139,7 +123,7 @@ public class SyncController(AppDbContext context) : BaseApiController
 
             if (!existingBookshelves.TryGetValue(dto.Id, out var bookshelf))
             {
-                context.Bookshelves.Add(new Bookshelf 
+                unitOfWork.BookshelfRepository.AddBookshelf(new Bookshelf 
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
@@ -165,17 +149,11 @@ public class SyncController(AppDbContext context) : BaseApiController
             .Distinct()
             .ToList();
 
-        var ownedBookshelfIds = (await context.Bookshelves
-            .Where(bs => bookshelfIds.Contains(bs.Id) && bs.MemberId == userId)
-            .Select(bs => bs.Id)
-            .ToListAsync())
-            .ToHashSet();
+        var ownedBookshelfIds = await unitOfWork.BookshelfRepository.GetOwnedBookshelfIdsAsync(bookshelfIds, userId);
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingShelves = await context.Shelves
-            .Where(s => ids.Contains(s.Id) && s.Bookshelf.MemberId == userId)
-            .ToDictionaryAsync(s => s.Id);
+        var existingShelves = await unitOfWork.ShelfRepository.GetExistingShelvesAsync(ids, userId);
 
         foreach (var dto in incoming)
         {
@@ -185,7 +163,7 @@ public class SyncController(AppDbContext context) : BaseApiController
 
             if (!existingShelves.TryGetValue(dto.Id, out var shelf))
             {
-                context.Shelves.Add(new Shelf 
+                unitOfWork.ShelfRepository.AddShelf(new Shelf 
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
@@ -212,27 +190,17 @@ public class SyncController(AppDbContext context) : BaseApiController
             .Distinct()
             .ToList();
 
-        var ownedShelfIds = (await context.Shelves
-            .Where(s => shelfIds.Contains(s.Id) && s.Bookshelf.MemberId == userId)
-            .Select(s => s.Id)
-            .ToListAsync())
-            .ToHashSet();
+        var ownedShelfIds = await unitOfWork.ShelfRepository.GetOwnedShelfIdsAsync(shelfIds, userId);
 
-        var memberBooksIds = incoming.Select(d => d.MemberBookId)
+        var memberBookIds = incoming.Select(d => d.MemberBookId)
             .Distinct()
             .ToList();
 
-        var ownedMemberBooksIds = (await context.MemberBooks
-            .Where(mb => memberBooksIds.Contains(mb.Id) && mb.MemberId == userId)
-            .Select(mb => mb.Id)
-            .ToListAsync())
-            .ToHashSet();
+        var ownedMemberBooksIds = await unitOfWork.MemberBookRepository.GetOwnedMemberBookIdsAsync(memberBookIds, userId);
 
         var ids = incoming.Select(d => d.Id).ToList();
 
-        var existingShelfBooks = await context.ShelfBooks
-            .Where(sb => ids.Contains(sb.Id) && sb.MemberBook.MemberId == userId)
-            .ToDictionaryAsync(sb => sb.Id);
+        var existingShelfBooks = await unitOfWork.ShelfBookRepository.GetExistingShelfBooksAsync(ids, userId);
 
         foreach (var dto in incoming)
         {
@@ -242,7 +210,7 @@ public class SyncController(AppDbContext context) : BaseApiController
 
             if (!existingShelfBooks.TryGetValue(dto.Id, out var shelfBook))
             {
-                context.ShelfBooks.Add(new ShelfBook
+                unitOfWork.ShelfBookRepository.AddShelfBook(new ShelfBook
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
