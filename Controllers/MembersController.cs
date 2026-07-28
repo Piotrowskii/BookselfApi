@@ -45,7 +45,7 @@ namespace Bookself.Controllers
             
             unitOfWork.MemberRepository.Update(member);
             
-            if (await unitOfWork.Complete()) return NoContent();
+            if (await unitOfWork.Complete()) return Ok(member);
             return BadRequest("Failed to update member");
         }
     }
