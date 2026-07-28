@@ -36,7 +36,7 @@ namespace Bookself.Controllers
         public async Task<ActionResult<Member>> UpdateMember(MemberUpdateDto memberUpdateDto)
         {
             var memberId = User.GetMemberId();
-            var member = await unitOfWork.MemberRepository.GetMemberForUpdateAsync(memberId);
+            var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
             
             member.DisplayName = memberUpdateDto.DisplayName ?? member.DisplayName;

@@ -23,12 +23,7 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
 
         return await query.ToListAsync();
     }
-
-    public async Task<Member?> GetMemberForUpdateAsync(string id)
-    {
-        return await context.Members
-            .SingleOrDefaultAsync(x => x.Id == id);
-    }
+    
 
     public void Update(Member member)
     {
