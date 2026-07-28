@@ -1,7 +1,8 @@
+using Bookself.Data.Repositories.Interfaces;
 using Bookself.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Bookself.Data;
+namespace Bookself.Data.Repositories;
 
 public class MemberRepository(AppDbContext context) : IMemberRepository
 {
@@ -22,5 +23,11 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
             .Take(50);
 
         return await query.ToListAsync();
+    }
+    
+
+    public void Update(Member member)
+    {
+        context.Entry(member).State = EntityState.Modified;
     }
 }

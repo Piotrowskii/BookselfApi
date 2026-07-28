@@ -5,6 +5,7 @@ using Bookself.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Bookself.Data.Repositories.Interfaces;
+using Bookself.DTOs;
 
 namespace Bookself.Controllers
 {
@@ -29,6 +30,21 @@ namespace Bookself.Controllers
             if (member == null) return NotFound();
 
             return member;
+        }
+
+        [HttpPut]
+        public async Task<ActionResult<Member>> UpdateMember(MemberUpdateDto memberUpdateDto)
+        {
+            var memberId = User.GetMemberId();
+            var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
+            if (member == null) return BadRequest("Could not get member");
+            
+            member.DisplayName = memberUpdateDto.DisplayName ?? member.DisplayName;
+            member.Description = memberUpdateDto.Description ?? member.Description;
+            member.Country = memberUpdateDto.Country ?? member.Country;
+            
+            if (await unitOfWork.Complete()) return Ok(member);
+            return BadRequest("Failed to update member");
         }
     }
 }
