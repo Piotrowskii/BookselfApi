@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Controllers;
 
-public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService) : BaseApiController
+public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, ILocationService locationService) : BaseApiController
 {
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto registerDto)
@@ -20,11 +20,36 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
             UserName = registerDto.Email,
         };
 
+        string? finalCountry = null;
+
+        if (string.Equals(registerDto.Country, "NONE", StringComparison.OrdinalIgnoreCase))
+        {
+            finalCountry = null;
+        }
+        else if (string.IsNullOrEmpty(registerDto.Country))
+        {
+            var ipAddress = Request.HttpContext.Connection.RemoteIpAddress.ToString();
+            
+            // To test if detecting country via IP works:
+            // 1. Comment the line above
+            // 2. Uncomment any of the following lines:
+            // var ipAddress = "8.8.8.8"; // Google servers (US)
+            // var ipAddress = "146.255.90.0"; // (MK)
+            // var ipAddress = "2.24.0.0"; // (DE)
+            // var ipAddress = "115.146.126.0"; // (VN)
+
+            finalCountry = await locationService.GetCountryCodeAsync(ipAddress);
+        }
+        else
+        {
+            finalCountry = registerDto.Country.ToUpper();
+        }
+
         user.Member = new Member
         {
             Id = user.Id,
             DisplayName = registerDto.DisplayName,
-            Country = registerDto.Country
+            Country = finalCountry
         };
 
         var result = await userManager.CreateAsync(user, registerDto.Password);

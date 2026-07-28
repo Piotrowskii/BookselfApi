@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Bookself.Helpers;
 
 namespace Bookself.DTOs;
 
@@ -12,6 +13,6 @@ public class RegisterDto
     [Required]
     [MinLength(4)]
     public string Password { get; set; } = "";
-    [Required]
-    public string Country { get; set; } = string.Empty;
+    [ValidCountry]
+    public string? Country { get; set; }
 }
