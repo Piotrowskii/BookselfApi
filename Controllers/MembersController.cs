@@ -43,8 +43,6 @@ namespace Bookself.Controllers
             member.Description = memberUpdateDto.Description ?? member.Description;
             member.Country = memberUpdateDto.Country ?? member.Country;
             
-            unitOfWork.MemberRepository.Update(member);
-            
             if (await unitOfWork.Complete()) return Ok(member);
             return BadRequest("Failed to update member");
         }
