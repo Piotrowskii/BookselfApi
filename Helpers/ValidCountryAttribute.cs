@@ -14,11 +14,6 @@ public class ValidCountryAttribute : ValidationAttribute
 
         var countryCode = value.ToString()!.ToUpper();
 
-        if (countryCode == "NONE")
-        {
-            return ValidationResult.Success;
-        }
-
         var validCountries = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
             .Select(c => new RegionInfo(c.Name).TwoLetterISORegionName)
             .Distinct()
