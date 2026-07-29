@@ -41,7 +41,7 @@ namespace Bookself.Controllers
             
             member.DisplayName = memberUpdateDto.DisplayName ?? member.DisplayName;
             member.Description = memberUpdateDto.Description ?? member.Description;
-            member.Country = memberUpdateDto.Country ?? member.Country;
+            member.Country = memberUpdateDto.Country?.ToUpper() ?? member.Country;
             
             if (await unitOfWork.Complete()) return Ok(member);
             return BadRequest("Failed to update member");

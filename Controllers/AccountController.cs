@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Controllers;
 
-public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService) : BaseApiController
+public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, ILocationService locationService) : BaseApiController
 {
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto registerDto)
@@ -24,7 +24,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         {
             Id = user.Id,
             DisplayName = registerDto.DisplayName,
-            Country = registerDto.Country
+            Country = registerDto.Country?.ToUpper()
         };
 
         var result = await userManager.CreateAsync(user, registerDto.Password);

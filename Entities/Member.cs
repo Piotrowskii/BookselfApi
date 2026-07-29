@@ -10,7 +10,7 @@ public class Member
     public required string DisplayName {get; set;}
     public DateTime Created {get; set;} = DateTime.UtcNow;
     public string? Description {get; set;}
-    public required string Country {get; set;}
+    public string? Country {get; set;}
 
     //nav
     public List<MemberFriend> Friendships { get; set; } = [];

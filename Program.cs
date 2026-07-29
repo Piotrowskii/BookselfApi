@@ -31,6 +31,8 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddHttpClient<IBookProvider, GoogleBooksService>();
 builder.Services.AddHttpClient<IBookProvider, EIsbnService>();
 
+builder.Services.AddHttpClient<ILocationService, LocationService>();
+
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
     opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
