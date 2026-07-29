@@ -41,15 +41,7 @@ namespace Bookself.Controllers
             
             member.DisplayName = memberUpdateDto.DisplayName ?? member.DisplayName;
             member.Description = memberUpdateDto.Description ?? member.Description;
-            
-            if (string.Equals(memberUpdateDto.Country, "NONE", StringComparison.OrdinalIgnoreCase))
-            {
-                member.Country = null;
-            }
-            else if (!string.IsNullOrEmpty(memberUpdateDto.Country))
-            {
-                member.Country = memberUpdateDto.Country.ToUpper();
-            }
+            member.Country = memberUpdateDto.Country?.ToUpper() ?? member.Country;
             
             if (await unitOfWork.Complete()) return Ok(member);
             return BadRequest("Failed to update member");
