@@ -13,6 +13,7 @@ private IMemberRepository? _memberRepository;
     private IShelfRepository? _shelfRepository;
     private IMemberBookRepository? _memberBookRepository;
     private IShelfBookRepository? _shelfBookRepository;
+    private IMemberPreferencesRepository? _memberPreferencesRepository;
 
     public IMemberRepository MemberRepository => _memberRepository ??= new MemberRepository(context);
     public IIsbnBookRepository IsbnBookRepository => _isbnBookRepository ??= new IsbnBookRepository(context);
@@ -21,6 +22,7 @@ private IMemberRepository? _memberRepository;
     public IShelfRepository ShelfRepository => _shelfRepository ??= new ShelfRepository(context);
     public IMemberBookRepository MemberBookRepository => _memberBookRepository ??= new MemberBookRepository(context);
     public IShelfBookRepository ShelfBookRepository => _shelfBookRepository ??= new ShelfBookRepository(context);
+    public IMemberPreferencesRepository MemberPreferencesRepository => _memberPreferencesRepository ??= new MemberPreferencesRepository(context);
 
     public async Task<bool> Complete()
     {

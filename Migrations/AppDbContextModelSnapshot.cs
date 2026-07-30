@@ -241,6 +241,22 @@ namespace Bookself.Migrations
                     b.ToTable("MemberBooks");
                 });
 
+            modelBuilder.Entity("Bookself.Entities.MemberPreferences", b =>
+                {
+                    b.Property<string>("MemberId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("LibraryVisibility")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProfileVisibility")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MemberId");
+
+                    b.ToTable("MemberPreferences");
+                });
+
             modelBuilder.Entity("Bookself.Entities.Shelf", b =>
                 {
                     b.Property<Guid>("Id")
@@ -498,6 +514,17 @@ namespace Bookself.Migrations
                         .IsRequired();
 
                     b.Navigation("IsbnBook");
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("Bookself.Entities.MemberPreferences", b =>
+                {
+                    b.HasOne("Bookself.Entities.Member", "Member")
+                        .WithOne()
+                        .HasForeignKey("Bookself.Entities.MemberPreferences", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Member");
                 });

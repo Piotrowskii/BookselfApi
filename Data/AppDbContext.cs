@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     public DbSet<MemberFriend> MemberFriends {get ;set;}
     public DbSet<Shelf> Shelves {get ;set;}
     public DbSet<ShelfBook> ShelfBooks {get ;set;}
+    public DbSet<MemberPreferences> MemberPreferences { get; set; }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -96,6 +97,13 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         .HasOne(x => x.MemberBook)
         .WithOne(x => x.ShelfBook)
         .HasForeignKey<ShelfBook>(x => x.MemberBookId)
+        .OnDelete(DeleteBehavior.Cascade);
+    
+    // Member <---> MemberPreferences
+    modelBuilder.Entity<MemberPreferences>()
+        .HasOne(x => x.Member)
+        .WithOne()
+        .HasForeignKey<MemberPreferences>(x => x.MemberId)
         .OnDelete(DeleteBehavior.Cascade);
   }
 }
