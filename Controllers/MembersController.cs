@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Bookself.Controllers
 {
@@ -45,6 +46,67 @@ namespace Bookself.Controllers
             
             if (await unitOfWork.Complete()) return Ok(member);
             return BadRequest("Failed to update member");
+        }
+
+        [HttpGet("{id}/library")]
+        public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id)
+        {
+            // TODO: Member preferences are not implemented at the moment - every user can see everyone's library.
+            
+            var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
+            if (targetMember == null) return NotFound();
+
+            var bookshelves = await unitOfWork.BookshelfRepository.GetFullLibraryAsync(id);
+
+            var dto = new MemberLibraryDto()
+            {
+                MemberId = targetMember.Id,
+                DisplayName = targetMember.DisplayName,
+                ImageUrl = targetMember.ImageUrl,
+                Bookshelves = bookshelves.Select(bs => bs.ToLibraryDto()).ToList()
+            };
+            
+            return Ok(dto);
+        }
+
+        [HttpGet("preferences")]
+        public async Task<ActionResult<MemberPreferencesDto>> GetPreferences()
+        {
+            var memberId = User.GetMemberId();
+            
+            var preferences = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
+
+            if (preferences == null)
+            {
+                return Ok(new MemberPreferencesDto());
+            }
+
+            return Ok(new MemberPreferencesDto
+            {
+                ProfileVisibility = preferences.ProfileVisibility,
+                LibraryVisibility = preferences.LibraryVisibility
+            });
+        }
+
+        [HttpPut("preferences")]
+        public async Task<ActionResult<MemberPreferencesDto>> UpdatePreferences(MemberPreferencesDto dto)
+        {
+            var memberId = User.GetMemberId();
+
+            var preferences = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
+
+            if (preferences == null)
+            {
+                preferences = new MemberPreferences { MemberId = memberId };
+                unitOfWork.MemberPreferencesRepository.Add(preferences);
+            }
+
+            preferences.ProfileVisibility = dto.ProfileVisibility;
+            preferences.LibraryVisibility = dto.LibraryVisibility;
+
+            if (await unitOfWork.Complete()) return Ok(dto);
+
+            return BadRequest("Failed to update preferences");
         }
     }
 }

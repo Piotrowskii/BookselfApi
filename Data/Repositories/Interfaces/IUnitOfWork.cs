@@ -9,6 +9,7 @@ public interface IUnitOfWork
     IShelfRepository ShelfRepository { get; }
     IMemberBookRepository MemberBookRepository { get; }
     IShelfBookRepository ShelfBookRepository { get; }
+    IMemberPreferencesRepository MemberPreferencesRepository { get; }
 
     Task<bool> Complete();
     bool HasChanges();

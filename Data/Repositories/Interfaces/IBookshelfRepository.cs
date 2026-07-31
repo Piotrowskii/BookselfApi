@@ -8,4 +8,5 @@ public interface IBookshelfRepository
     void AddBookshelf(Bookshelf bookshelf);
     Task<List<Bookshelf>> GetUpdatedBookshelvesAsync(string userId, long lastRowVersion);
     Task<HashSet<Guid>> GetOwnedBookshelfIdsAsync(List<Guid> bookshelfIds, string userId);
+    Task<List<Bookshelf>> GetFullLibraryAsync(string memberId);
 }
