@@ -41,7 +41,7 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
             .Include(bs => bs.Shelves.Where(s =>!s.IsDeleted))
             .ThenInclude(s => s.Books.Where(sb => !sb.IsDeleted && !sb.MemberBook.IsDeleted))
             .ThenInclude(sb => sb.MemberBook)
-            .ThenInclude(mb => mb!.IsbnBook)
+            .ThenInclude(mb => mb.IsbnBook)
             .AsSplitQuery()
             .ToListAsync();
     }
