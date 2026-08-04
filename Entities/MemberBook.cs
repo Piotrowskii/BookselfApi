@@ -15,7 +15,6 @@ public class MemberBook : SyncEntity
     public IsbnBook? IsbnBook {get; set;}
     public required string MemberId {get; set;}
     public Member Member { get; set; } = null!;
-    public Guid? ShelfBookId {get; set;}
-    public ShelfBook? ShelfBook {get; set;}
+    public List<ShelfBook> ShelfBooks { get; set; } = [];
 
 }
