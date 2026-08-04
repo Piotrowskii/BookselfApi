@@ -21,9 +21,10 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
         
         await ProcessMemberBooksAsync(request.Changes.MemberBooks, currentUserId);
         await ProcessBookshelvesAsync(request.Changes.Bookshelves, currentUserId);
+        await unitOfWork.Complete();
         await ProcessShelvesAsync(request.Changes.Shelves, currentUserId);
+        await unitOfWork.Complete();
         await ProcessShelfBooksAsync(request.Changes.ShelfBooks, currentUserId);
-
         await unitOfWork.Complete();
 
         var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
@@ -64,13 +65,13 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
 
         var existingBooks = await unitOfWork.MemberBookRepository.GetExistingMemberBooksAsync(ids, userId);
 
-        var isnbs = incoming
+        var isbns = incoming
             .Where(d => !string.IsNullOrEmpty(d.Isbn))
             .Select(d => d.Isbn!)
             .Distinct()
             .ToList();
 
-        var validIsbns = await unitOfWork.MemberBookRepository.GetValidIsbnsAsync(isnbs);
+        var validIsbns = await unitOfWork.MemberBookRepository.GetValidIsbnsAsync(isbns);
 
         foreach (var dto in incoming)
         {
@@ -91,7 +92,6 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                     AddedAt = dto.AddedAt,
                     Isbn = isbn,
                     MemberId = userId,
-                    ShelfBookId = dto.ShelfBookId
                 });
             }
             else if (dateToSet > existing.UpdatedAt)
@@ -104,7 +104,6 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                 existing.BookStatus = dto.BookStatus;
                 existing.AddedAt = dto.AddedAt;
                 existing.Isbn = isbn;
-                existing.ShelfBookId = dto.ShelfBookId;
             }
         }
     }

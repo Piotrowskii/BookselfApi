@@ -38,7 +38,6 @@ public class MemberBookSyncDto : SyncEntityDto
     public DateTime AddedAt { get; set; }
     public string? Isbn { get; set; }
     public string MemberId { get; set; } = null!;
-    public Guid? ShelfBookId { get; set; }
     public IsbnBookDetailsDto? IsbnBook { get; set; }
 }
 

@@ -222,9 +222,6 @@ namespace Bookself.Migrations
                         .HasColumnType("bigint")
                         .HasDefaultValueSql("nextval('\"GlobalRowVersionSeq\"')");
 
-                    b.Property<Guid?>("ShelfBookId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
@@ -317,8 +314,7 @@ namespace Bookself.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MemberBookId")
-                        .IsUnique();
+                    b.HasIndex("MemberBookId");
 
                     b.HasIndex("ShelfId");
 
@@ -543,8 +539,8 @@ namespace Bookself.Migrations
             modelBuilder.Entity("Bookself.Entities.ShelfBook", b =>
                 {
                     b.HasOne("Bookself.Entities.MemberBook", "MemberBook")
-                        .WithOne("ShelfBook")
-                        .HasForeignKey("Bookself.Entities.ShelfBook", "MemberBookId")
+                        .WithMany("ShelfBooks")
+                        .HasForeignKey("MemberBookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -656,7 +652,7 @@ namespace Bookself.Migrations
 
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>
                 {
-                    b.Navigation("ShelfBook");
+                    b.Navigation("ShelfBooks");
                 });
 
             modelBuilder.Entity("Bookself.Entities.Shelf", b =>

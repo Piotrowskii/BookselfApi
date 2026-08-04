@@ -19,7 +19,6 @@ public static class SyncDtoExtensions
             AddedAt = mb.AddedAt,
             Isbn = mb.Isbn,
             MemberId = mb.MemberId,
-            ShelfBookId = mb.ShelfBookId,
             IsbnBook = mb.IsbnBook?.ToDto()
         };
     }

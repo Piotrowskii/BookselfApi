@@ -95,8 +95,8 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     // Shelfbook <---> MemberBook
     modelBuilder.Entity<ShelfBook>()
         .HasOne(x => x.MemberBook)
-        .WithOne(x => x.ShelfBook)
-        .HasForeignKey<ShelfBook>(x => x.MemberBookId)
+        .WithMany(x => x.ShelfBooks)
+        .HasForeignKey(x => x.MemberBookId)
         .OnDelete(DeleteBehavior.Cascade);
     
     // Member <---> MemberPreferences
