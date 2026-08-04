@@ -21,9 +21,10 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
         
         await ProcessMemberBooksAsync(request.Changes.MemberBooks, currentUserId);
         await ProcessBookshelvesAsync(request.Changes.Bookshelves, currentUserId);
+        await unitOfWork.Complete();
         await ProcessShelvesAsync(request.Changes.Shelves, currentUserId);
+        await unitOfWork.Complete();
         await ProcessShelfBooksAsync(request.Changes.ShelfBooks, currentUserId);
-
         await unitOfWork.Complete();
 
         var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
