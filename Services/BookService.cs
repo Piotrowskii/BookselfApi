@@ -23,8 +23,11 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         }
 
         IsbnBookDetailsDto? finalBook = null;
+        
+        var primaryProviders = _bookProviders.Where(p => !p.IsFallback);
+        var fallbackProviders = _bookProviders.Where(p => p.IsFallback);
 
-        foreach (var provider in _bookProviders)
+        foreach (var provider in primaryProviders)
         {
             try
             {
@@ -71,9 +74,38 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             }
             catch (HttpRequestException)
             {
-                // If the currently requested provider is unavaible/returns an error just continue with the next one
+                // If the currently requested provider is unavailable/returns an error just continue with the next one
                 // Without this try-catch block program would stop if Google Books API returned an error (which happens quite often) and would never send request to e-isbn
                 continue;
+            }
+        }
+
+        if (finalBook == null)
+        {
+            foreach (var fallbackProvider in fallbackProviders)
+            {
+                try
+                {
+                    if (await fallbackProvider.GetBookByIsbnAsync(isbn) is not IsbnBookDetailsDto fetchedBook) continue;
+
+                    finalBook = new IsbnBookDetailsDto
+                    {
+                        Isbn = fetchedBook.Isbn,
+                        Title = fetchedBook.Title,
+                        Description = fetchedBook.Description,
+                        Publisher = fetchedBook.Publisher,
+                        YearPublished = fetchedBook.YearPublished,
+                        Language = fetchedBook.Language,
+                        CoverUrl = fetchedBook.CoverUrl,
+                        Authors = fetchedBook.Authors ?? []
+                    };
+                    
+                    if(finalBook != null) break;
+                }
+                catch (HttpRequestException)
+                {
+                    continue;
+                }
             }
         }
 

@@ -4,20 +4,22 @@ using System.Xml.Linq;
 
 namespace Bookself.Services;
 
-public class EIsbnService(HttpClient httpClient) : IBookProvider
+public class EIsbnService(HttpClient httpClient, ILogger<EIsbnService> logger) : IBookProvider
 {
+    public bool IsFallback => false;
+    
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
         var requestUri = $"https://e-isbn.pl/IsbnWeb/api.xml?isbn={isbn}&short=0"; // Enforce short=0 for full ONIX tags
-        Console.WriteLine($"Calling: {requestUri}"); // Log full URL for debugging
+        logger.LogInformation("Calling e-Isbn API: {RequestUri}", requestUri);
 
         var response = await httpClient.GetAsync(requestUri);
 
         if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"e-Isbn API error {response.StatusCode}: {errorContent}");
-            throw new HttpRequestException("e-Isbn API is currently unavaible or returned an error.");
+            logger.LogError("e-Isbn API error {StatusCode}: {ErrorContent}", response.StatusCode, errorContent);
+            throw new HttpRequestException("e-Isbn API is currently unavailable or returned an error.");
         }
 
         var content = await response.Content.ReadAsStringAsync();

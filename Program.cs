@@ -30,6 +30,7 @@ builder.Services.AddOpenApi("v1", options =>
 });
 builder.Services.AddHttpClient<IBookProvider, GoogleBooksService>();
 builder.Services.AddHttpClient<IBookProvider, EIsbnService>();
+builder.Services.AddHttpClient<IBookProvider, OpenLibraryService>();
 
 builder.Services.AddHttpClient<ILocationService, LocationService>();
 
