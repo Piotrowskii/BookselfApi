@@ -108,5 +108,18 @@ namespace Bookself.Controllers
 
             return BadRequest("Failed to update preferences");
         }
+
+        [HttpGet("{id}/profile")]
+        public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id)
+        {
+            var profileData = await unitOfWork.MemberBookRepository.GetMemberProfileDetailsAsync(id);
+
+            if (profileData == null)
+            {
+                return NotFound("Member not found");
+            }
+            
+            return Ok(profileData);
+        }
     }
 }

@@ -85,7 +85,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
                     IsDeleted = dto.IsDeleted,
-                    IsFavourite = dto.IsFavourite,
+                    FavouriteStatus = dto.FavouriteStatus,
                     Title = dto.Title,
                     Authors = dto.Authors,
                     BookStatus = dto.BookStatus,
@@ -98,7 +98,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             {
                 existing.UpdatedAt = dateToSet;
                 existing.IsDeleted = dto.IsDeleted;
-                existing.IsFavourite = dto.IsFavourite;
+                existing.FavouriteStatus = dto.FavouriteStatus;
                 existing.Title = dto.Title;
                 existing.Authors = dto.Authors;
                 existing.BookStatus = dto.BookStatus;

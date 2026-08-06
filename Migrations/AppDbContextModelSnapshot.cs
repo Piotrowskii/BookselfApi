@@ -203,10 +203,10 @@ namespace Bookself.Migrations
                     b.Property<int>("BookStatus")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
+                    b.Property<int>("FavouriteStatus")
+                        .HasColumnType("integer");
 
-                    b.Property<bool>("IsFavourite")
+                    b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Isbn")

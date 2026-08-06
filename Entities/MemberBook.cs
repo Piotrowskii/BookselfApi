@@ -1,10 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using Bookself.Entities.Abstractions;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Entities;
 public class MemberBook : SyncEntity
 {
-    public required bool IsFavourite {get; set;}
+    public required FavouriteStatus FavouriteStatus { get; set; } = FavouriteStatus.None;
     public required string Title {get; set;}
     public List<String> Authors {get; set;} = [];
     public required MemberBookStatus BookStatus {get; set;}
