@@ -8,26 +8,32 @@ public class GoogleBooksService : IBookProvider
 {
     private readonly HttpClient _httpClient;
     private readonly string _apiKey;
+    private readonly ILogger<GoogleBooksService> _logger;
 
-    public GoogleBooksService(HttpClient httpClient, IConfiguration config)
+    public bool IsFallback => true;
+
+    public GoogleBooksService(HttpClient httpClient, IConfiguration config, ILogger<GoogleBooksService> logger)
     {
         _httpClient = httpClient;
         _httpClient.BaseAddress = new Uri("https://www.googleapis.com/books/v1/");
         _apiKey = config["GoogleBooksApiKey"] ?? throw new InvalidOperationException("Missing 'GoogleBooksApiKey' in configuration.");
+        _logger = logger;
     }
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
+        _logger.LogWarning("[FALLBACK TRIGGERED] Google Books API used to search for ISBN: {Isbn}", isbn);
+        
         var requestUri = $"volumes?q=isbn:{isbn}&key={_apiKey}";
-        Console.WriteLine($"Calling: {_httpClient.BaseAddress}{requestUri}"); // Log full URL for debugging
+        _logger.LogDebug("Calling Google Books API: {BaseAddress}{RequestUri}", _httpClient.BaseAddress, requestUri);
 
         var response = await _httpClient.GetAsync($"volumes?q=isbn:{isbn}&key={_apiKey}");
 
         if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"Google Books API error {response.StatusCode}: {errorContent}");
-            throw new HttpRequestException("Google Books API is currently unavaible or returned an error.");
+            _logger.LogError("Google Books API error {StatusCode}: {ErrorContent}", response.StatusCode, errorContent);
+            throw new HttpRequestException("Google Books API is currently unavailable or returned an error.");
         }
 
         var content = await response.Content.ReadAsStringAsync();
