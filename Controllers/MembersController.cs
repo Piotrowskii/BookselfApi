@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
+using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Bookself.Controllers
@@ -107,6 +108,23 @@ namespace Bookself.Controllers
             if (await unitOfWork.Complete()) return Ok(dto);
 
             return BadRequest("Failed to update preferences");
+        }
+
+        [HttpGet("{id}/profile")]
+        public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id)
+        {
+            var currentMemberId = User.GetMemberId();
+            
+            var profileData = await unitOfWork.MemberBookRepository.GetMemberProfileDetailsAsync(id);
+
+            if (profileData == null)
+            {
+                return NotFound("Member not found");
+            }
+            
+            profileData.FriendshipStatus = await unitOfWork.FriendRepository.GetFriendConnectionStatusAsync(currentMemberId, id);
+            
+            return Ok(profileData);
         }
     }
 }

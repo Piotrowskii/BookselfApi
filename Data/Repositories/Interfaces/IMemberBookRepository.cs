@@ -1,4 +1,5 @@
 using Bookself.Entities;
+using Bookself.DTOs;
 
 namespace Bookself.Data.Repositories.Interfaces;
 
@@ -9,4 +10,5 @@ public interface IMemberBookRepository
     void AddMemberBook(MemberBook memberBook);
     Task<List<MemberBook>> GetUpdatedMemberBooksAsync(string userId, long lastRowVersion);
     Task<HashSet<Guid>> GetOwnedMemberBookIdsAsync(List<Guid> memberBookIds, string userId);
+    Task<MemberProfileDto?> GetMemberProfileDetailsAsync(string userId);
 }

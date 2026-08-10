@@ -12,7 +12,7 @@ public static class SyncDtoExtensions
             Id = mb.Id,
             UpdatedAt = mb.UpdatedAt,
             IsDeleted = mb.IsDeleted,
-            IsFavourite = mb.IsFavourite,
+            FavouriteStatus =  mb.FavouriteStatus,
             Title = mb.Title,
             Authors = mb.Authors,
             BookStatus = mb.BookStatus,

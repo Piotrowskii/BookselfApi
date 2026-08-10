@@ -1,5 +1,7 @@
 using Bookself.Data.Repositories.Interfaces;
+using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Data.Repositories;
@@ -42,5 +44,92 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             .Select(mb => mb.Id)
             .ToListAsync())
             .ToHashSet();
+    }
+
+    public async Task<MemberProfileDto> GetMemberProfileDetailsAsync(string userId)
+    {
+        var member = await context.Members.FirstOrDefaultAsync(m => m.Id == userId);
+        if (member == null) return null;
+
+        var baseQuery = context.MemberBooks
+            .Include(mb => mb.IsbnBook)
+            .Where(mb => mb.MemberId == userId && !mb.IsDeleted);
+
+        var totalBooksCount = await baseQuery.CountAsync();
+        var readBooksCount = await baseQuery.CountAsync(mb => mb.BookStatus == MemberBookStatus.Read);
+        
+        var recentlyAdded = (await baseQuery
+            .OrderByDescending(mb => mb.AddedAt)
+            .Take(5)
+            .ToListAsync())
+            .Select(MapToSummary)
+            .ToList();
+
+        var recentlyRead = (await baseQuery
+            .Where(mb => mb.BookStatus == MemberBookStatus.Read)
+            .OrderByDescending(mb => mb.UpdatedAt)
+            .Take(5)
+            .ToListAsync())
+            .Select(MapToSummary)
+            .ToList();
+
+        var recentlyFavourited = (await baseQuery
+            .Where(mb => mb.FavouriteStatus == FavouriteStatus.Favourite)
+            .OrderByDescending(mb => mb.UpdatedAt)
+            .Take(5)
+            .ToListAsync())
+            .Select(MapToSummary)
+            .ToList();
+
+        var superFavourites = (await baseQuery
+            .Where(mb => mb.FavouriteStatus == FavouriteStatus.SuperFavourite)
+            .OrderByDescending(mb => mb.UpdatedAt)
+            .Take(5)
+            .ToListAsync())
+            .Select(MapToSummary)
+            .ToList();
+        
+        var currentlyReading = (await baseQuery
+            .Where(mb => mb.BookStatus == MemberBookStatus.Reading)
+            .OrderByDescending(mb => mb.UpdatedAt)
+            .Take(5)
+            .ToListAsync())
+            .Select(MapToSummary)
+            .ToList();
+
+        var topAuthors = await baseQuery
+            .Where(mb => mb.BookStatus == MemberBookStatus.Read)
+            .SelectMany(mb => mb.Authors)
+            .GroupBy(author => author)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .Take(3)
+            .ToListAsync();
+
+        return new MemberProfileDto()
+        {
+            MemberId = userId,
+            TotalBooksCount = totalBooksCount,
+            ReadBooksCount = readBooksCount,
+            TopAuthors = topAuthors,
+            RecentlyAddedBooks = recentlyAdded,
+            RecentlyRead = recentlyRead,
+            recentlyFavourited = recentlyFavourited,
+            SuperFavourites = superFavourites,
+            CurrentlyReading = currentlyReading
+        };
+    }
+
+    private static BookProfileSummaryDto MapToSummary(MemberBook mb)
+    {
+        return new BookProfileSummaryDto()
+        {
+            Id = mb.Id,
+            Title = mb.Title,
+            Authors = mb.Authors,
+            CoverUrl = mb.IsbnBook != null ? mb.IsbnBook.CoverUrl : null,
+            AddedAt = mb.AddedAt,
+            UpdatedAt = mb.UpdatedAt,
+        };
     }
 }

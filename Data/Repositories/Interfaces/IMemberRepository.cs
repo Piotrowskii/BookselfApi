@@ -1,3 +1,4 @@
+using Bookself.DTOs;
 using Bookself.Entities;
 
 namespace Bookself.Data.Repositories.Interfaces;

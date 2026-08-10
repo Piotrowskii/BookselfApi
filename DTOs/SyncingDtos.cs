@@ -1,4 +1,5 @@
 using Bookself.Entities;
+using Bookself.Entities.Enums;
 
 namespace Bookself.DTOs;
 
@@ -31,7 +32,7 @@ public abstract class SyncEntityDto
 
 public class MemberBookSyncDto : SyncEntityDto
 {
-    public bool IsFavourite { get; set; }
+    public required FavouriteStatus FavouriteStatus { get; set; }
     public string Title { get; set; } = null!;
     public List<string> Authors { get; set; } = [];
     public MemberBookStatus BookStatus { get; set; }
