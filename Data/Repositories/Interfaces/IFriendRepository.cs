@@ -1,5 +1,6 @@
 using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Data.Repositories.Interfaces;
 
@@ -12,5 +13,6 @@ public interface IFriendRepository
     void RemoveRange(IEnumerable<MemberFriend> relationships);
     Task<List<MemberFriendDto>> GetFriendsAsync(string userId);
     Task<List<MemberFriendDto>> GetPendingRequestsAsync(string userId);
+    Task<FriendConnectionStatus> GetFriendConnectionStatusAsync(string currentMemberId, string targetMemberId);
 
 }

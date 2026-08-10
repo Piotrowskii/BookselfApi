@@ -122,26 +122,9 @@ namespace Bookself.Controllers
                 return NotFound("Member not found");
             }
             
-            profileData.FriendshipStatus = await GetFriendConnectionStatusAsync(currentMemberId, id);
+            profileData.FriendshipStatus = await unitOfWork.FriendRepository.GetFriendConnectionStatusAsync(currentMemberId, id);
             
             return Ok(profileData);
-        }
-
-        private async Task<FriendConnectionStatus> GetFriendConnectionStatusAsync(string currentMemberId, string targetMemberId)
-        {
-            if (currentMemberId == targetMemberId) return FriendConnectionStatus.Self;
-            
-            var relationship = await unitOfWork.FriendRepository.FindAnyRelationshipAsync(currentMemberId, targetMemberId);
-
-            if (relationship == null) return FriendConnectionStatus.None;
-
-            return relationship.FriendshipStatus switch
-            {
-                FriendshipStatus.accepted => FriendConnectionStatus.Friends,
-                FriendshipStatus.pending when relationship.MemberId == currentMemberId => FriendConnectionStatus.PendingSentByMe,
-                FriendshipStatus.pending => FriendConnectionStatus.PendingReceived,
-                _ => FriendConnectionStatus.None
-            };
         }
     }
 }

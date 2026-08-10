@@ -1,6 +1,7 @@
 using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Data.Repositories;
@@ -71,5 +72,22 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
                 ModifiedAt = x.ModifiedAt
             })
             .ToListAsync();
+    }
+    
+    public async Task<FriendConnectionStatus> GetFriendConnectionStatusAsync(string currentMemberId, string targetMemberId)
+    {
+        if (currentMemberId == targetMemberId) return FriendConnectionStatus.Self;
+
+        var relationship = await FindAnyRelationshipAsync(currentMemberId, targetMemberId);
+
+        if (relationship == null) return FriendConnectionStatus.None;
+
+        return relationship.FriendshipStatus switch
+        {
+            FriendshipStatus.accepted => FriendConnectionStatus.Friends,
+            FriendshipStatus.pending when relationship.MemberId == currentMemberId => FriendConnectionStatus.PendingSentByMe,
+            FriendshipStatus.pending => FriendConnectionStatus.PendingReceived,
+            _ => FriendConnectionStatus.None
+        };
     }
 }
