@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
+using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Bookself.Controllers
@@ -112,6 +113,8 @@ namespace Bookself.Controllers
         [HttpGet("{id}/profile")]
         public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id)
         {
+            var currentMemberId = User.GetMemberId();
+            
             var profileData = await unitOfWork.MemberBookRepository.GetMemberProfileDetailsAsync(id);
 
             if (profileData == null)
@@ -119,7 +122,26 @@ namespace Bookself.Controllers
                 return NotFound("Member not found");
             }
             
+            profileData.FriendshipStatus = await GetFriendConnectionStatusAsync(currentMemberId, id);
+            
             return Ok(profileData);
+        }
+
+        private async Task<FriendConnectionStatus> GetFriendConnectionStatusAsync(string currentMemberId, string targetMemberId)
+        {
+            if (currentMemberId == targetMemberId) return FriendConnectionStatus.Self;
+            
+            var relationship = await unitOfWork.FriendRepository.FindAnyRelationshipAsync(currentMemberId, targetMemberId);
+
+            if (relationship == null) return FriendConnectionStatus.None;
+
+            return relationship.FriendshipStatus switch
+            {
+                FriendshipStatus.accepted => FriendConnectionStatus.Friends,
+                FriendshipStatus.pending when relationship.MemberId == currentMemberId => FriendConnectionStatus.PendingSentByMe,
+                FriendshipStatus.pending => FriendConnectionStatus.PendingReceived,
+                _ => FriendConnectionStatus.None
+            };
         }
     }
 }

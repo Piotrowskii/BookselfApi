@@ -5,6 +5,7 @@ namespace Bookself.DTOs;
 public class MemberProfileDto
 {
     public required string MemberId { get; set; }
+    public FriendConnectionStatus FriendshipStatus { get; set; } = FriendConnectionStatus.None;
     public required int TotalBooksCount { get; set; }
     public required int ReadBooksCount { get; set; }
     
