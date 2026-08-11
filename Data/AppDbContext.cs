@@ -109,7 +109,7 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     // Index for case-insensitive DisplayName lookups
     modelBuilder.Entity<Member>()
         .HasIndex(m => m.DisplayName)
-        .HasDatabaseName("IX_Member_DisplayName");
+        .HasDatabaseName("IX_Members_DisplayName_Lower");
   }
 }
 

@@ -10,15 +10,14 @@ namespace Bookself.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(
-                @"CREATE INDEX ""IX_Members_DisplayName_Lower"" ON ""Members"" (lower(""DisplayName""));");
+            migrationBuilder.Sql(@"CREATE INDEX ""IX_Members_DisplayName_Lower"" ON ""Members"" (lower(""DisplayName""));");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropIndex(
-                name: "IX_Member_DisplayName",
+                name: "IX_Members_DisplayName_Lower",
                 table: "Members");
         }
     }

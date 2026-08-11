@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Bookself.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260811132831_AddDisplayNameIndex")]
+    [Migration("20260811141944_AddDisplayNameIndex")]
     partial class AddDisplayNameIndex
     {
         /// <inheritdoc />
@@ -188,7 +188,7 @@ namespace Bookself.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DisplayName")
-                        .HasDatabaseName("IX_Member_DisplayName");
+                        .HasDatabaseName("IX_Members_DisplayName_Lower");
 
                     b.ToTable("Members");
                 });
