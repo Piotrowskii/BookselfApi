@@ -84,7 +84,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
-                    IsDeleted = dto.IsDeleted,
+                    DeletedAt = dto.DeletedAt,
                     FavouriteStatus = dto.FavouriteStatus,
                     Title = dto.Title,
                     Authors = dto.Authors,
@@ -97,7 +97,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             else if (dateToSet > existing.UpdatedAt)
             {
                 existing.UpdatedAt = dateToSet;
-                existing.IsDeleted = dto.IsDeleted;
+                existing.DeletedAt = dto.DeletedAt;
                 existing.FavouriteStatus = dto.FavouriteStatus;
                 existing.Title = dto.Title;
                 existing.Authors = dto.Authors;
@@ -126,7 +126,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
-                    IsDeleted = dto.IsDeleted,
+                    DeletedAt = dto.DeletedAt,
                     Name = dto.Name,
                     MemberId = userId
                 });
@@ -134,7 +134,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             else if (dateToSet > bookshelf.UpdatedAt)
             {
                 bookshelf.UpdatedAt = dateToSet;
-                bookshelf.IsDeleted = dto.IsDeleted;
+                bookshelf.DeletedAt = dto.DeletedAt;
                 bookshelf.Name = dto.Name;
             }
         }
@@ -166,7 +166,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
-                    IsDeleted = dto.IsDeleted,
+                    DeletedAt = dto.DeletedAt,
                     Order = dto.Order,
                     BookshelfId = dto.BookshelfId
                 });
@@ -174,7 +174,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             else if (dateToSet > shelf.UpdatedAt)
             {
                 shelf.UpdatedAt = dateToSet;
-                shelf.IsDeleted = dto.IsDeleted;
+                shelf.DeletedAt = dto.DeletedAt;
                 shelf.Order = dto.Order;
                 shelf.BookshelfId = dto.BookshelfId;
             }
@@ -213,7 +213,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                 {
                     Id = dto.Id,
                     UpdatedAt = dateToSet,
-                    IsDeleted = dto.IsDeleted,
+                    DeletedAt = dto.DeletedAt,
                     Order = dto.Order,
                     MemberBookId = dto.MemberBookId,
                     ShelfId = dto.ShelfId
@@ -222,7 +222,7 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
             else if (dateToSet > shelfBook.UpdatedAt)
             {
                 shelfBook.UpdatedAt = dateToSet;
-                shelfBook.IsDeleted = dto.IsDeleted;
+                shelfBook.DeletedAt = dto.DeletedAt;
                 shelfBook.Order = dto.Order;
                 shelfBook.MemberBookId = dto.MemberBookId;
                 shelfBook.ShelfId = dto.ShelfId;

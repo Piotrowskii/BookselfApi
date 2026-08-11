@@ -11,7 +11,7 @@ public static class SyncDtoExtensions
         {
             Id = mb.Id,
             UpdatedAt = mb.UpdatedAt,
-            IsDeleted = mb.IsDeleted,
+            DeletedAt = mb.DeletedAt,
             FavouriteStatus =  mb.FavouriteStatus,
             Title = mb.Title,
             Authors = mb.Authors,
@@ -29,7 +29,7 @@ public static class SyncDtoExtensions
         {
             Id = bs.Id,
             UpdatedAt = bs.UpdatedAt,
-            IsDeleted = bs.IsDeleted,
+            DeletedAt = bs.DeletedAt,
             Name = bs.Name,
             MemberId = bs.MemberId
         };
@@ -41,7 +41,7 @@ public static class SyncDtoExtensions
         {
             Id = s.Id,
             UpdatedAt = s.UpdatedAt,
-            IsDeleted = s.IsDeleted,
+            DeletedAt = s.DeletedAt,
             Order = s.Order,
             BookshelfId = s.BookshelfId
         };
@@ -53,7 +53,7 @@ public static class SyncDtoExtensions
         {
             Id = sb.Id,
             UpdatedAt = sb.UpdatedAt,
-            IsDeleted = sb.IsDeleted,
+            DeletedAt = sb.DeletedAt,
             Order = sb.Order,
             MemberBookId = sb.MemberBookId,
             ShelfId = sb.ShelfId

@@ -27,7 +27,7 @@ public abstract class SyncEntityDto
 {
     public Guid Id { get; set; }
     public DateTime UpdatedAt { get; set; }
-    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }
 
 public class MemberBookSyncDto : SyncEntityDto

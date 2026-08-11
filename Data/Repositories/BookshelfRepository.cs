@@ -37,9 +37,9 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
     public async Task<List<Bookshelf>> GetFullLibraryAsync(string memberId)
     {
         return await context.Bookshelves
-            .Where(bs => bs.MemberId == memberId && !bs.IsDeleted)
-            .Include(bs => bs.Shelves.Where(s =>!s.IsDeleted))
-            .ThenInclude(s => s.Books.Where(sb => !sb.IsDeleted && !sb.MemberBook.IsDeleted))
+            .Where(bs => bs.MemberId == memberId && bs.DeletedAt == null)
+            .Include(bs => bs.Shelves.Where(s =>s.DeletedAt == null))
+            .ThenInclude(s => s.Books.Where(sb => sb.DeletedAt == null && sb.MemberBook.DeletedAt == null))
             .ThenInclude(sb => sb.MemberBook)
             .ThenInclude(mb => mb.IsbnBook)
             .AsSplitQuery()
