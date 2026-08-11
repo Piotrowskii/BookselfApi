@@ -27,7 +27,8 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
 
     public async Task<bool> DisplayNameExistsAsync(string displayName)
     {
-        return await context.Members.AnyAsync(m => m.DisplayName.ToLower() == displayName.ToLower());
+        var normalizedDisplayName = displayName.ToLower();
+        return await context.Members.AnyAsync(m => m.DisplayName.ToLower() == normalizedDisplayName);
     }
 
     public void Update(Member member)

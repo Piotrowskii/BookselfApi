@@ -184,6 +184,9 @@ namespace Bookself.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DisplayName")
+                        .HasDatabaseName("IX_Member_DisplayName");
+
                     b.ToTable("Members");
                 });
 
