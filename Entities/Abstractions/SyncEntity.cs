@@ -9,7 +9,7 @@ public abstract class SyncEntity
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    public bool IsDeleted { get; set; } = false;
+    public DateTime? DeletedAt { get; set; } = null;
 
     public long RowVersion { get; set; }
 }

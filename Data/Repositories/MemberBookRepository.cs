@@ -53,7 +53,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
 
         var baseQuery = context.MemberBooks
             .Include(mb => mb.IsbnBook)
-            .Where(mb => mb.MemberId == userId && !mb.IsDeleted);
+            .Where(mb => mb.MemberId == userId && mb.DeletedAt == null);
 
         var totalBooksCount = await baseQuery.CountAsync();
         var readBooksCount = await baseQuery.CountAsync(mb => mb.BookStatus == MemberBookStatus.Read);
