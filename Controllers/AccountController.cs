@@ -1,3 +1,4 @@
+using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
 using Bookself.Services.Interfaces;
@@ -9,11 +10,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Controllers;
 
-public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, ILocationService locationService) : BaseApiController
+public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, ILocationService locationService, IUnitOfWork unitOfWork) : BaseApiController
 {
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto registerDto)
     {
+        if (await unitOfWork.MemberRepository.DisplayNameExistsAsync(registerDto.DisplayName))
+        {
+            ModelState.AddModelError("identity", "This display name is already taken.");
+            return ValidationProblem();
+        }
+        
         var user = new AppUser
         {
             Email = registerDto.Email,
@@ -26,7 +33,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
             DisplayName = registerDto.DisplayName,
             Country = registerDto.Country?.ToUpper()
         };
-
+        
         var result = await userManager.CreateAsync(user, registerDto.Password);
 
         if (!result.Succeeded)
