@@ -8,6 +8,7 @@ namespace Bookself.Services;
 public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryService> logger) : IBookProvider
 {
     public bool IsFallback => false;
+    public int Priority => 3;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {

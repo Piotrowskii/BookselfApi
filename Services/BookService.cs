@@ -22,95 +22,122 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             return cachedBook.ToDto();
         }
 
+        var finalBook = await FetchBookAsync(isbn);
+
+        if (finalBook == null) return null;
+
+        if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
+        {
+            finalBook.CoverUrl = await FetchCoverFromFallbackAsync(isbn);
+        }
+
+        return await SaveAndCacheBookAsync(finalBook);
+    }
+
+    private async Task<IsbnBookDetailsDto?> FetchBookAsync(string isbn)
+    {
         IsbnBookDetailsDto? finalBook = null;
-        
-        var primaryProviders = _bookProviders.Where(p => !p.IsFallback);
-        var fallbackProviders = _bookProviders.Where(p => p.IsFallback);
+
+        var primaryProviders = _bookProviders
+            .Where(p => !p.IsFallback)
+            .OrderBy(p => p.Priority);
 
         foreach (var provider in primaryProviders)
         {
             try
             {
-                if (await provider.GetBookByIsbnAsync(isbn) is not IsbnBookDetailsDto fetchedBook) continue;
-            
+                var fetchedBook = await provider.GetBookByIsbnAsync(isbn);
+                if (fetchedBook == null) continue;
+
                 if (finalBook == null)
                 {
-                    finalBook = new IsbnBookDetailsDto
-                    {
-                        Isbn = fetchedBook.Isbn,
-                        Title = fetchedBook.Title,
-                        Description = fetchedBook.Description,
-                        Publisher = fetchedBook.Publisher,
-                        YearPublished = fetchedBook.YearPublished,
-                        Language = fetchedBook.Language,
-                        CoverUrl = fetchedBook.CoverUrl,
-                        Authors = fetchedBook.Authors ?? []
-                    };
+                    finalBook = InitializeBaseBook(fetchedBook);
                 }
-                // Fill missing book info
                 else
                 {
-                    if (string.IsNullOrWhiteSpace(finalBook.Title) || finalBook.Title == "Unknown Title")
-                        finalBook.Title = fetchedBook.Title;
-                    if (string.IsNullOrWhiteSpace(finalBook.Description))
-                        finalBook.Description = fetchedBook.Description;
-                    if (string.IsNullOrWhiteSpace(finalBook.Publisher))
-                        finalBook.Publisher = fetchedBook.Publisher;
-                    finalBook.YearPublished ??= fetchedBook.YearPublished;
-                    if (string.IsNullOrWhiteSpace(finalBook.Language))
-                        finalBook.Language = fetchedBook.Language;
-                    if (finalBook.Authors == null || finalBook.Authors.Count == 0)
-                        finalBook.Authors = fetchedBook.Authors ?? [];
-                    // Prioritize covers from e-isbn since they are better quality
-                    if (provider is EIsbnService && !string.IsNullOrWhiteSpace(fetchedBook.CoverUrl))
-                    {
-                        finalBook.CoverUrl = fetchedBook.CoverUrl;
-                    }
-                    else if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
-                    {
-                        finalBook.CoverUrl = fetchedBook.CoverUrl;
-                    }
+                    MergeBookInfo(finalBook, fetchedBook, provider);
                 }
             }
             catch (HttpRequestException)
             {
-                // If the currently requested provider is unavailable/returns an error just continue with the next one
-                // Without this try-catch block program would stop if Google Books API returned an error (which happens quite often) and would never send request to e-isbn
                 continue;
             }
         }
+        
+        return finalBook;
+    }
 
-        if (finalBook == null)
+    private async Task<string?> FetchCoverFromFallbackAsync(string isbn)
+    {
+        var fallbackProviders = _bookProviders.Where(p => p.IsFallback);
+
+        foreach (var fallbackProvider in fallbackProviders)
         {
-            foreach (var fallbackProvider in fallbackProviders)
+            try
             {
-                try
+                var fetchedBook = await fallbackProvider.GetBookByIsbnAsync(isbn);
+                
+                if (fetchedBook == null) continue;
+                
+                if (!string.IsNullOrWhiteSpace(fetchedBook.CoverUrl))
                 {
-                    if (await fallbackProvider.GetBookByIsbnAsync(isbn) is not IsbnBookDetailsDto fetchedBook) continue;
-
-                    finalBook = new IsbnBookDetailsDto
-                    {
-                        Isbn = fetchedBook.Isbn,
-                        Title = fetchedBook.Title,
-                        Description = fetchedBook.Description,
-                        Publisher = fetchedBook.Publisher,
-                        YearPublished = fetchedBook.YearPublished,
-                        Language = fetchedBook.Language,
-                        CoverUrl = fetchedBook.CoverUrl,
-                        Authors = fetchedBook.Authors ?? []
-                    };
-                    
-                    if(finalBook != null) break;
-                }
-                catch (HttpRequestException)
-                {
-                    continue;
+                    return fetchedBook.CoverUrl;
                 }
             }
+            catch (HttpRequestException)
+            {
+                continue;
+            }
         }
+        return null;
+    }
 
-        if (finalBook == null) return null;
+    private IsbnBookDetailsDto? InitializeBaseBook(IsbnBookDetailsDto fetchedBook)
+    {
+        return new IsbnBookDetailsDto
+        {
+            Isbn = fetchedBook.Isbn,
+            Title = fetchedBook.Title,
+            Description = fetchedBook.Description,
+            Publisher = fetchedBook.Publisher,
+            YearPublished = fetchedBook.YearPublished,
+            Language = fetchedBook.Language,
+            CoverUrl = fetchedBook.CoverUrl,
+            Authors = fetchedBook.Authors ?? []
+        };
+    }
 
+    private void MergeBookInfo(IsbnBookDetailsDto finalBook, IsbnBookDetailsDto fetchedBook, IBookProvider provider)
+    {
+        if (string.IsNullOrWhiteSpace(fetchedBook.Title) || finalBook.Title == "Unknown Title")
+            finalBook.Title = fetchedBook.Title;
+        
+        if (string.IsNullOrWhiteSpace(finalBook.Description))
+            finalBook.Description = fetchedBook.Description;
+        
+        if (string.IsNullOrWhiteSpace(finalBook.Publisher))
+            finalBook.Publisher = fetchedBook.Publisher;
+        
+        finalBook.YearPublished ??= fetchedBook.YearPublished;
+        
+        if (string.IsNullOrWhiteSpace(finalBook.Language))
+            finalBook.Language = fetchedBook.Language;
+
+        if (finalBook.Authors == null || finalBook.Authors.Count() == 0)
+            finalBook.Authors = fetchedBook.Authors ?? [];
+
+        if (provider is EIsbnService && !string.IsNullOrWhiteSpace(fetchedBook.CoverUrl))
+        {
+            finalBook.CoverUrl = fetchedBook.CoverUrl;
+        }
+        else if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
+        {
+            finalBook.CoverUrl = fetchedBook.CoverUrl;
+        }
+    }
+
+    private async Task<IsbnBookDetailsDto?> SaveAndCacheBookAsync(IsbnBookDetailsDto finalBook)
+    {
         var newBook = new IsbnBook
         {
             Isbn = finalBook.Isbn,
@@ -122,7 +149,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             CoverUrl = finalBook.CoverUrl,
             Authors = finalBook.Authors,
         };
-
+        
         _unitOfWork.IsbnBookRepository.Add(newBook);
 
         try
@@ -131,20 +158,17 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         }
         catch (Exception)
         {
-            // Detach the newBook entity to avoid tracking issues (e.g. if two clients try to add the same book at the same time)
             _unitOfWork.IsbnBookRepository.Detach(newBook);
+            var existingBook = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(finalBook.Isbn);
 
-            var existingBook = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(isbn);
             if (existingBook != null)
             {
                 return existingBook.ToDto();
             }
-            else
-            {
-                return null;
-            }
+            
+            return null;
         }
-
+        
         return newBook.ToDto();
     }
 }

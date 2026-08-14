@@ -11,6 +11,7 @@ public class GoogleBooksService : IBookProvider
     private readonly ILogger<GoogleBooksService> _logger;
 
     public bool IsFallback => true;
+    public int Priority => 99;
 
     public GoogleBooksService(HttpClient httpClient, IConfiguration config, ILogger<GoogleBooksService> logger)
     {

@@ -7,6 +7,7 @@ namespace Bookself.Services;
 public class EIsbnService(HttpClient httpClient, ILogger<EIsbnService> logger) : IBookProvider
 {
     public bool IsFallback => false;
+    public int Priority => 2;
     
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
