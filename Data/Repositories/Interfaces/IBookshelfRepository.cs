@@ -1,3 +1,4 @@
+using Bookself.DTOs;
 using Bookself.Entities;
 
 namespace Bookself.Data.Repositories.Interfaces;
@@ -9,4 +10,6 @@ public interface IBookshelfRepository
     Task<List<Bookshelf>> GetUpdatedBookshelvesAsync(string userId, long lastRowVersion);
     Task<HashSet<Guid>> GetOwnedBookshelfIdsAsync(List<Guid> bookshelfIds, string userId);
     Task<List<Bookshelf>> GetFullLibraryAsync(string memberId);
+    Task<List<BookshelfNameDto>> GetBookshelfNamesAsync(string memberId);
+    Task<Bookshelf?> GetBookshelfByIdAsync(Guid id, string memberId);
 }
