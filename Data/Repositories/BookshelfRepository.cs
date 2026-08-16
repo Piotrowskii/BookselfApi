@@ -1,5 +1,6 @@
 using Bookself.Data.Repositories.Interfaces;
 using Bookself.Entities;
+using Bookself.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Data.Repositories;
@@ -44,5 +45,30 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
             .ThenInclude(mb => mb.IsbnBook)
             .AsSplitQuery()
             .ToListAsync();
+    }
+
+    public async Task<List<BookshelfNameDto>> GetBookshelfNamesAsync(string memberId)
+    {
+        return await context.Bookshelves
+            .Where(bs => bs.MemberId == memberId && bs.DeletedAt == null)
+            .OrderBy(bs => bs.Name)
+            .Select(bs => new BookshelfNameDto
+            {
+                Id = bs.Id,
+                Name = bs.Name,
+            })
+            .ToListAsync();
+    }
+
+    public async Task<Bookshelf?> GetBookshelfByIdAsync(Guid id, string memberId)
+    {
+        return await context.Bookshelves
+            .Where(bs => bs.Id == id && bs.MemberId == memberId && bs.DeletedAt == null)
+            .Include(bs => bs.Shelves.Where(s =>s.DeletedAt == null))
+                .ThenInclude(s => s.Books.Where(sb => sb.DeletedAt == null && sb.MemberBook.DeletedAt == null))
+                .ThenInclude(sb => sb.MemberBook)
+                .ThenInclude(mb => mb.IsbnBook)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync();
     }
 }
