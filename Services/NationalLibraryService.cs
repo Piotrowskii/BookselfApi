@@ -9,6 +9,7 @@ namespace Bookself.Services;
 public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibraryService> logger) : IBookProvider
 {
     public bool IsFallback => false;
+    public int Priority => 1;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
