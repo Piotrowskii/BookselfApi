@@ -41,11 +41,9 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
             Isbn = isbn!,
             Title = "Unknown Title",
             Authors = new List<string>(),
-            // Language is specified correctly in the main "title" field + getting it from MARC 21 is quite a hustle
-            Language = bookData.TryGetProperty("language", out var lang) ? lang.GetString() : null,
         };
 
-        // Same as with language
+        // Publication year is specified correctly in the main "publicationYear" field + getting it from MARC 21 is quite a hustle
         if (bookData.TryGetProperty("publicationYear", out var pubYearProp) &&
             int.TryParse(pubYearProp.GetString(), out int year))
         {
@@ -106,6 +104,16 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
                     if (!string.IsNullOrWhiteSpace(publisher))
                     {
                         dto.Publisher = publisher.TrimEnd(',', ';', ':').Trim();
+                    }
+                }
+                
+                // 041 - Language Code (subfield "a" is the language of this specific book, language of the original release would be in subfield "h")
+                else if (tag == "041")
+                {
+                    var languageCode = GetSubfieldValue(fieldData, "a");
+                    if (!string.IsNullOrWhiteSpace(languageCode))
+                    {
+                        dto.Language = languageCode.Trim();
                     }
                 }
             }
