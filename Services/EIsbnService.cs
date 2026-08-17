@@ -1,6 +1,9 @@
+using System.Text.RegularExpressions;
 using Bookself.Services.Interfaces;
 using Bookself.DTOs;
 using System.Xml.Linq;
+using HtmlAgilityPack;
+using System.Net;
 
 namespace Bookself.Services;
 
@@ -77,7 +80,8 @@ public class EIsbnService(HttpClient httpClient, ILogger<EIsbnService> logger) :
                 ?? collateralDetail.Elements(ns + "TextContent")
                     .FirstOrDefault(t => t.Element(ns + "TextType")?.Value == "02");
             
-            dto.Description = textContent?.Element(ns + "Text")?.Value;
+            var rawDescription = textContent?.Element(ns + "Text")?.Value;
+            dto.Description = StripHtml(rawDescription);
 
             var coverResource = collateralDetail.Elements(ns + "SupportingResource")
                 .FirstOrDefault(r => r.Element(ns + "ResourceContentType")?.Value == "01");
@@ -104,5 +108,34 @@ public class EIsbnService(HttpClient httpClient, ILogger<EIsbnService> logger) :
         if (string.IsNullOrWhiteSpace(publishedDate) || publishedDate.Length < 4) return null;
         if (int.TryParse(publishedDate.AsSpan(0, 4), out int year)) return year;
         return null;
+    }
+
+    private string? StripHtml(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return input;
+
+        var htmlDoc = new HtmlDocument();
+        htmlDoc.LoadHtml(input);
+
+        var maliciousNodes = htmlDoc.DocumentNode.SelectNodes("//script | //style");
+        if (maliciousNodes != null)
+        {
+            foreach (var node in maliciousNodes)
+            {
+                node.Remove();
+            }
+        }
+
+        var safeHtml = htmlDoc.DocumentNode.InnerHtml;
+        
+        var text = Regex.Replace(safeHtml, "<.*?>", " ");
+
+        text = WebUtility.HtmlDecode(text);
+
+        text = text.Replace("__", "");
+
+        text = Regex.Replace(text, @"\s+", " ");
+
+        return text.Trim();
     }
 }
