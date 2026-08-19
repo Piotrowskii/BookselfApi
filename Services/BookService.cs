@@ -40,30 +40,37 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
 
         var primaryProviders = _bookProviders
             .Where(p => !p.IsFallback)
-            .OrderBy(p => p.Priority);
+            .ToList();
 
-        foreach (var provider in primaryProviders)
+        var fetchTasks = primaryProviders.Select(async provider =>
         {
             try
             {
                 var fetchedBook = await provider.GetBookByIsbnAsync(isbn);
-                if (fetchedBook == null) continue;
-
-                if (finalBook == null)
-                {
-                    finalBook = InitializeBaseBook(fetchedBook);
-                }
-                else
-                {
-                    MergeBookInfo(finalBook, fetchedBook, provider);
-                }
+                return (Provider: provider, Book: fetchedBook);
             }
             catch (HttpRequestException)
             {
-                continue;
+                return (Provider: provider, Book: (IsbnBookDetailsDto?)null);
+            }
+        });
+
+        var results = await Task.WhenAll(fetchTasks);
+
+        foreach (var result in results.OrderBy(r => r.Provider.Priority))
+        {
+            if (result.Book == null) continue;
+
+            if (finalBook == null)
+            {
+                finalBook = InitializeBaseBook(result.Book);
+            }
+            else
+            {
+                MergeBookInfo(finalBook, result.Book, result.Provider);
             }
         }
-        
+
         return finalBook;
     }
 
