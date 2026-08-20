@@ -34,6 +34,20 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         return await SaveAndCacheBookAsync(finalBook);
     }
 
+    public async Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title)
+    {
+        var nationalLibraryProvider = _bookProviders
+            .OfType<NationalLibraryService>()
+            .FirstOrDefault();
+
+        if (nationalLibraryProvider == null)
+        {
+            return Enumerable.Empty<IsbnBookDetailsDto>();
+        }
+
+        return await nationalLibraryProvider.SearchBooksByTitleAsync(title);
+    }
+
     private async Task<IsbnBookDetailsDto?> FetchBookAsync(string isbn)
     {
         IsbnBookDetailsDto? finalBook = null;

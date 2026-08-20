@@ -20,7 +20,7 @@ public class BooksController : BaseApiController
     /// <param name="isbn">The ISBN string of the book to retrieve.</param>
     /// <remarks>
     /// Searches for the book using the given International Standard Book Number (ISBN).
-    /// When successfull returns a IsbnBookDetailsDto object with detailed information about the found book.
+    /// When successful returns a IsbnBookDetailsDto object with detailed information about the found book.
     /// Guest users have a rate limit on how many requests they can send.
     /// </remarks>
     /// <returns>
@@ -48,5 +48,16 @@ public class BooksController : BaseApiController
         }
         
         return Ok(book);
+    }
+
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return BadRequest("Title cannot be empty.");
+        }
+        var books = await _bookService.SearchBooksByTitleAsync(title);
+        return Ok(books);
     }
 }
