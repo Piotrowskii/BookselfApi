@@ -5,6 +5,7 @@ using Bookself.DTOs;
 using Bookself.Entities;
 using Bookself.Extensions;
 using Bookself.Services.Interfaces;
+using Bookself.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Services;
@@ -16,6 +17,10 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
+        isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
+
+        if (string.IsNullOrEmpty(isbn)) return null;
+        
         var cachedBook = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(isbn);
         if (cachedBook != null)
         {
@@ -25,6 +30,8 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         var finalBook = await FetchBookAsync(isbn);
 
         if (finalBook == null) return null;
+        
+        finalBook.Isbn = isbn;
 
         if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
         {
@@ -36,16 +43,44 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
 
     public async Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title)
     {
-        var nationalLibraryProvider = _bookProviders
-            .OfType<NationalLibraryService>()
-            .FirstOrDefault();
+        var primaryProviders = _bookProviders
+            .Where(p => !p.IsFallback)
+            .ToList();
 
-        if (nationalLibraryProvider == null)
+        var searchTasks = primaryProviders.Select(async provider =>
         {
-            return Enumerable.Empty<IsbnBookDetailsDto>();
-        }
+            try
+            {
+                return await provider.SearchIsbnsByTitleAsync(title);
+            }
+            catch (HttpRequestException)
+            {
+                return Enumerable.Empty<string>();
+            }
+        });
+        
+        var searchResults = await Task.WhenAll(searchTasks);
 
-        return await nationalLibraryProvider.SearchBooksByTitleAsync(title);
+        var uniqueIsbns = searchResults
+            .SelectMany(r => r)
+            .Where(isbn => !string.IsNullOrWhiteSpace(isbn))
+            .Select(IsbnConverter.NormalizeAndConvertToIsbn13)
+            .Distinct()
+            .Take(10)
+            .ToList();
+        
+        var fullBooks = new List<IsbnBookDetailsDto>();
+
+        foreach (var isbn in uniqueIsbns)
+        {
+            var book = await GetBookByIsbnAsync(isbn);
+            if (book != null)
+            {
+                fullBooks.Add(book);
+            }
+        }
+        
+        return fullBooks;
     }
 
     private async Task<IsbnBookDetailsDto?> FetchBookAsync(string isbn)

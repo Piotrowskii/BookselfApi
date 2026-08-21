@@ -7,6 +7,6 @@ public interface IBookProvider
     bool IsFallback { get; }
     public int Priority { get; }
     Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn);
-    Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title)
-        => Task.FromResult(Enumerable.Empty<IsbnBookDetailsDto>());
+    Task<IEnumerable<string>> SearchIsbnsByTitleAsync(string title)
+        => Task.FromResult(Enumerable.Empty<string>());
 }

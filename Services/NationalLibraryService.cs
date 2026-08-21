@@ -39,31 +39,47 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
         return dto;
     }
 
-    public async Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title)
+    public async Task<IEnumerable<string>> SearchIsbnsByTitleAsync(string title)
     {
         var requestUri = $"https://data.bn.org.pl/api/networks/bibs.json?title={Uri.EscapeDataString(title)}";
         logger.LogInformation("Calling Polish National Library API for title: {RequestUri}", requestUri);
-
+    
         var response = await httpClient.GetAsync(requestUri);
-        if (!response.IsSuccessStatusCode) return [];
-        
+        if (!response.IsSuccessStatusCode) return Enumerable.Empty<string>();
+    
         var content = await response.Content.ReadAsStringAsync();
         using var document = JsonDocument.Parse(content);
         var root = document.RootElement;
+    
+        if (!root.TryGetProperty("bibs", out var bibs) || bibs.GetArrayLength() == 0) 
+            return Enumerable.Empty<string>();
+    
+        var isbns = new List<string>();
 
-        if (!root.TryGetProperty("bibs", out var bibs) || bibs.GetArrayLength() == 0) return [];
-        
-        var results = new List<IsbnBookDetailsDto>();
         foreach (var bib in bibs.EnumerateArray())
         {
-            var dto = ParseMarcData(bib);
-            if (!string.IsNullOrWhiteSpace(dto.Title))
+            if (bib.TryGetProperty("marc", out var marc) && marc.TryGetProperty("fields", out var fields))
             {
-                results.Add(dto);
+                foreach (var field in fields.EnumerateArray())
+                {
+                    var property = field.EnumerateObject().FirstOrDefault();
+                    if (property.Name == "020")
+                    {
+                        var isbnVal = GetSubfieldValue(property.Value, "a");
+                        if (!string.IsNullOrWhiteSpace(isbnVal))
+                        {
+                            var cleanIsbn = isbnVal.Split(' ')[0].Replace("-", "");
+                            if (!string.IsNullOrWhiteSpace(cleanIsbn))
+                            {
+                                isbns.Add(cleanIsbn);
+                            }
+                        }
+                    }
+                }
             }
         }
-
-        return results;
+    
+        return isbns.Distinct();
     }
 
     private IsbnBookDetailsDto? ParseMarcData(JsonElement bookData)

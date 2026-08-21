@@ -59,6 +59,58 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         return dto;
     }
 
+    public async Task<IEnumerable<string>> SearchIsbnsByTitleAsync(string title)
+    {
+        var requestUri = $"https://openlibrary.org.search.json?title={Uri.EscapeDataString(title)}&limit=20";
+        logger.LogInformation("Calling Open Library API for title: {RequestUri}", requestUri);
+        
+        var response = await httpClient.GetAsync(requestUri);
+        if (!response.IsSuccessStatusCode)
+        {
+            return Enumerable.Empty<string>();
+        }
+        
+        var content = await response.Content.ReadAsStringAsync();
+        using var document = JsonDocument.Parse(content);
+        var root = document.RootElement;
+
+        if (!root.TryGetProperty("docs", out var docs) || docs.GetArrayLength() == 0)
+        {
+            return Enumerable.Empty<string>();
+        }
+
+        var isbns = new List<string>();
+
+        foreach (var doc in docs.EnumerateArray())
+        {
+            if (doc.TryGetProperty("isbn", out var isbnProp) && isbnProp.GetArrayLength() > 0)
+            {
+                string? bestIsbn = null;
+                foreach (var item in isbnProp.EnumerateArray())
+                {
+                    var val = item.GetString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(val)) continue;
+
+                    // Prioritize ISBN-13
+                    if (val.Length == 13)
+                    {
+                        bestIsbn = val;
+                        break;
+                    }
+                    
+                    // If ISBN-13 is missing (e.g. books released before 2007) use ISBN-10
+                    if (val.Length == 10 && bestIsbn == null)
+                    {
+                        bestIsbn = val;
+                    }
+                }
+                if (bestIsbn != null) isbns.Add(bestIsbn);
+            }
+        }
+
+        return isbns.Distinct();
+    }
+
     private int? ParsePublishedDateYear(string? publishedDate)
     {
         if (string.IsNullOrWhiteSpace(publishedDate)) return null;

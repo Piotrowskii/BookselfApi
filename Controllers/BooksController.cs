@@ -50,6 +50,7 @@ public class BooksController : BaseApiController
         return Ok(book);
     }
 
+    [EnableRateLimiting("HeavySearchRateLimit")]
     [HttpGet("search")]
     public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title)
     {
