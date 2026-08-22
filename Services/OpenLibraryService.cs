@@ -61,7 +61,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 
     public async Task<IEnumerable<string>> SearchIsbnsByTitleAsync(string title)
     {
-        var requestUri = $"https://openlibrary.org.search.json?title={Uri.EscapeDataString(title)}&limit=20";
+        var requestUri = $"https://openlibrary.org/search.json?title={Uri.EscapeDataString(title)}&limit=20&fields=isbn";
         logger.LogInformation("Calling Open Library API for title: {RequestUri}", requestUri);
         
         var response = await httpClient.GetAsync(requestUri);
