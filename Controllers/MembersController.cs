@@ -17,6 +17,11 @@ namespace Bookself.Controllers
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
         {
+            if (string.IsNullOrWhiteSpace(displayName) || displayName.Length > 50)
+            {
+                return BadRequest("Invalid search term.");
+            }
+            
             var currentMemberId = User.GetMemberId();
 
             var members = await unitOfWork.MemberRepository.GetMembersAsync(displayName, currentMemberId);

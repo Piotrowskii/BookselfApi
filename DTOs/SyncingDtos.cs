@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Bookself.Entities;
 using Bookself.Entities.Enums;
 
@@ -33,10 +34,13 @@ public abstract class SyncEntityDto
 public class MemberBookSyncDto : SyncEntityDto
 {
     public required FavouriteStatus FavouriteStatus { get; set; }
+    [StringLength(500)]
     public string Title { get; set; } = null!;
+    [MaxLength(20)]
     public List<string> Authors { get; set; } = [];
     public MemberBookStatus BookStatus { get; set; }
     public DateTime AddedAt { get; set; }
+    [StringLength(20)]
     public string? Isbn { get; set; }
     public string MemberId { get; set; } = null!;
     public IsbnBookDetailsDto? IsbnBook { get; set; }
@@ -44,6 +48,7 @@ public class MemberBookSyncDto : SyncEntityDto
 
 public class BookshelfSyncDto : SyncEntityDto
 {
+    [StringLength(100)]
     public string Name { get; set; } = null!;
     public string MemberId { get; set; } = null!;
 }

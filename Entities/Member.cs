@@ -7,9 +7,12 @@ public class Member
 {
     public required string Id {get; set;}
     public string? ImageUrl {get; set;}
+    [MaxLength(50)]
     public required string DisplayName {get; set;}
     public DateTime Created {get; set;} = DateTime.UtcNow;
+    [MaxLength(500)]
     public string? Description {get; set;}
+    [MaxLength(2)]
     public string? Country {get; set;}
 
     //nav

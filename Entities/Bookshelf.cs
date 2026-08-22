@@ -4,6 +4,7 @@ using Bookself.Entities.Abstractions;
 namespace Bookself.Entities;
 public class Bookshelf : SyncEntity
 {
+    [MaxLength(100)]
     public required string Name {get; set;}
 
     //nav

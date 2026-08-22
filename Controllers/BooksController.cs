@@ -35,9 +35,9 @@ public class BooksController : BaseApiController
     [HttpGet("search/{isbn}")]
     public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbn(string isbn)
     {
-        if (string.IsNullOrWhiteSpace(isbn))
+        if (string.IsNullOrWhiteSpace(isbn) || isbn.Length > 20)
         {
-            return BadRequest("ISBN cannot be empty.");
+            return BadRequest("ISBN cannot be empty or is too long.");
         }
         
         var book = await _bookService.GetBookByIsbnAsync(isbn);
