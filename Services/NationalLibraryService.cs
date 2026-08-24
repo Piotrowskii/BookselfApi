@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Bookself.Services.Interfaces;
 using Bookself.DTOs;
+using Bookself.Helpers;
 using Bookself.Services.Interfaces;
 
 namespace Bookself.Services;
@@ -12,6 +13,21 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
     public int Priority => 1;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
+    {
+        var dto = await FetchByIsbnAsync(isbn);
+        if (dto != null) return dto;
+
+        var isbn10 = IsbnConverter.ConvertIsbn13ToIsbn10(isbn);
+        if (isbn10 != null)
+        {
+            logger.LogInformation("ISBN-13 {Isbn13} not found in PNL, retrying with ISBN-10 {Isbn10}", isbn, isbn10);
+            dto = await FetchByIsbnAsync(isbn10);
+        }
+        
+        return dto;
+    }
+    
+    private async Task<IsbnBookDetailsDto?> FetchByIsbnAsync(string isbn)
     {
         var requestUri = $"https://data.bn.org.pl/api/networks/bibs.json?isbnIssn={isbn}";
         logger.LogInformation("Calling Polish National Library API: {RequestUri}", requestUri);
@@ -33,7 +49,7 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
         {
             return null;
         }
-
+        
         var dto = ParseMarcData(bibs[0]);
         if (string.IsNullOrWhiteSpace(dto.Isbn)) dto.Isbn = isbn;
         return dto;

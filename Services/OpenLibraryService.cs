@@ -88,23 +88,14 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
                 string? bestIsbn = null;
                 foreach (var item in isbnProp.EnumerateArray())
                 {
-                    var val = item.GetString()?.Trim();
+                    var val = item.GetString()?.Trim().Replace("-", "");
                     if (string.IsNullOrWhiteSpace(val)) continue;
 
-                    // Prioritize ISBN-13
-                    if (val.Length == 13)
+                    if (val.Length == 10 || val.Length == 13)
                     {
-                        bestIsbn = val;
-                        break;
-                    }
-                    
-                    // If ISBN-13 is missing (e.g. books released before 2007) use ISBN-10
-                    if (val.Length == 10 && bestIsbn == null)
-                    {
-                        bestIsbn = val;
+                        isbns.Add(val);
                     }
                 }
-                if (bestIsbn != null) isbns.Add(bestIsbn);
             }
         }
 
