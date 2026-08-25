@@ -14,13 +14,7 @@ public class ValidCountryAttribute : ValidationAttribute
 
         var countryCode = value.ToString()!.ToUpper();
         
-        var countryProvider = (ICountryProvider)validationContext.GetService(typeof(ICountryProvider))
-            ?? new CountryProvider();
-        
-        bool isValid = countryProvider.GetCountries()
-            .Any(c => c.Alpha2Code.ToString().Equals(countryCode, StringComparison.OrdinalIgnoreCase));
-        
-        if (isValid)
+        if (Enum.TryParse<Alpha2Code>(countryCode, true, out _))
         {
             return ValidationResult.Success;
         }

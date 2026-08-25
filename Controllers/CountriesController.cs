@@ -15,7 +15,7 @@ public class CountriesController(ILocationService locationService, ICountryProvi
             .Select(c => new CountryDto
             {
                 Code = c.Alpha2Code.ToString(),
-                Name = c.CommonName
+                Name = c.NativeName
             })
             .OrderBy(c => c.Name)
             .ToList();
