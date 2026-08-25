@@ -1,24 +1,21 @@
-﻿using System.Globalization;
-using Bookself.DTOs;
+﻿using Bookself.DTOs;
 using Bookself.Services;
 using Bookself.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Nager.Country;
 
 namespace Bookself.Controllers;
 
-public class CountriesController(ILocationService locationService) : BaseApiController
+public class CountriesController(ILocationService locationService, ICountryProvider countryProvider) : BaseApiController
 {
     [HttpGet]
     public ActionResult<IEnumerable<CountryDto>> GetCountries()
     {
-        var countries = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-            .Select(c => new RegionInfo(c.Name))
-            .GroupBy(r => r.TwoLetterISORegionName)
-            .Select(g => g.First())
-            .Select(r => new CountryDto
+        var countries = countryProvider.GetCountries()
+            .Select(c => new CountryDto
             {
-                Code = r.TwoLetterISORegionName,
-                Name = r.NativeName
+                Code = c.Alpha2Code.ToString(),
+                Name = c.NativeName
             })
             .OrderBy(c => c.Name)
             .ToList();

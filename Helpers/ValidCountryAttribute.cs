@@ -1,5 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.Globalization;
+using Nager.Country;
 
 namespace Bookself.Helpers;
 
@@ -13,13 +13,8 @@ public class ValidCountryAttribute : ValidationAttribute
         }
 
         var countryCode = value.ToString()!.ToUpper();
-
-        var validCountries = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-            .Select(c => new RegionInfo(c.Name).TwoLetterISORegionName)
-            .Distinct()
-            .ToHashSet();
-
-        if (validCountries.Contains(countryCode))
+        
+        if (Enum.TryParse<Alpha2Code>(countryCode, true, out _))
         {
             return ValidationResult.Success;
         }
