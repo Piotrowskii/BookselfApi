@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
 using Bookself.Data.Repositories.Interfaces;
+using Nager.Country;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +35,8 @@ builder.Services.AddHttpClient<IBookProvider, OpenLibraryService>();
 builder.Services.AddHttpClient<IBookProvider, NationalLibraryService>();
 
 builder.Services.AddHttpClient<ILocationService, LocationService>();
+
+builder.Services.AddSingleton<ICountryProvider, CountryProvider>();
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
