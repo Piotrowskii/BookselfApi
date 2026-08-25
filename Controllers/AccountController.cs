@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Controllers;
 
-public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, ILocationService locationService, IUnitOfWork unitOfWork) : BaseApiController
+public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, IUnitOfWork unitOfWork) : BaseApiController
 {
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto registerDto)
@@ -48,9 +48,9 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
 
         await userManager.AddToRoleAsync(user, "Member");
 
-        await SetRefreshTokenCookie(user);
+        var refreshToken = await GenerateAndSaveRefreshTokenAsync(user);
         
-        return await user.ToDto(tokenService);
+        return await user.ToDto(tokenService, refreshToken);
     }
 
     [HttpPost("login")]
@@ -65,43 +65,34 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
 
         if (!result) return Unauthorized("Invalid password");
 
-        await SetRefreshTokenCookie(user);
+        var refreshToken = await GenerateAndSaveRefreshTokenAsync(user);
 
-        return await user.ToDto(tokenService);
+        return await user.ToDto(tokenService, refreshToken);
     }
 
     [HttpPost("refresh-token")]
-    public async Task<ActionResult<UserDto>> RefreshToken()
+    public async Task<ActionResult<UserDto>> RefreshToken(RefreshTokenDto refreshTokenDto)
     {
-        var refreshToken = Request.Cookies["refreshToken"];
-        if (refreshToken == null) return NoContent();
-
+        if (string.IsNullOrWhiteSpace(refreshTokenDto.RefreshToken)) return Unauthorized();
+        
         var user = await userManager.Users.Include(u => u.Member)
-            .FirstOrDefaultAsync(x => x.RefreshToken == refreshToken && x.RefreshTokenExpiry > DateTime.UtcNow);
+            .FirstOrDefaultAsync(x => x.RefreshToken == refreshTokenDto.RefreshToken && x.RefreshTokenExpiry > DateTime.UtcNow);
+        
+        if (user == null) return Unauthorized();
 
-            if (user == null) return Unauthorized();
-
-            await SetRefreshTokenCookie(user);
-
-            return await user.ToDto(tokenService);
+        var refreshToken = await GenerateAndSaveRefreshTokenAsync(user);
+        
+        return await user.ToDto(tokenService, refreshToken);
     }
 
-    private async Task SetRefreshTokenCookie(AppUser user)
+    private async Task<string> GenerateAndSaveRefreshTokenAsync(AppUser user)
     {
         var refreshToken = tokenService.GenerateRefreshToken();
         user.RefreshToken = refreshToken;
-        user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+        user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(30);
         await userManager.UpdateAsync(user);
-
-        var cookieOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddDays(7)
-        };
-
-        Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
+        
+        return refreshToken;
     }
 
     [Authorize]
@@ -113,8 +104,6 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RefreshToken, _ => null)
             .SetProperty(x => x.RefreshTokenExpiry, _ => null)
             );
-
-        Response.Cookies.Delete("refreshToken");
 
         return Ok();
     }
