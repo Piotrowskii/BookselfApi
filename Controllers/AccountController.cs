@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Controllers;
 
-public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, ILocationService locationService, IUnitOfWork unitOfWork) : BaseApiController
+public class AccountController(UserManager<AppUser> userManager, ITokenService tokenService, IUnitOfWork unitOfWork) : BaseApiController
 {
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto registerDto)
@@ -104,8 +104,6 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RefreshToken, _ => null)
             .SetProperty(x => x.RefreshTokenExpiry, _ => null)
             );
-
-        Response.Cookies.Delete("refreshToken");
 
         return Ok();
     }
