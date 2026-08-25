@@ -20,7 +20,7 @@ public class BooksController : BaseApiController
     /// <param name="isbn">The ISBN string of the book to retrieve.</param>
     /// <remarks>
     /// Searches for the book using the given International Standard Book Number (ISBN).
-    /// When successfull returns a IsbnBookDetailsDto object with detailed information about the found book.
+    /// When successful returns a IsbnBookDetailsDto object with detailed information about the found book.
     /// Guest users have a rate limit on how many requests they can send.
     /// </remarks>
     /// <returns>
@@ -48,5 +48,35 @@ public class BooksController : BaseApiController
         }
         
         return Ok(book);
+    }
+
+    /// <summary>
+    /// Searches for a book by given title.
+    /// </summary>
+    /// <param name="title">A string with a query which will be sent to third party APIs to retrieve matching books.</param>
+    /// <remarks>
+    /// Sends a request to Polish National Library and Open Library APIs with the given title and gets back a list of ISBNs.
+    /// It then goes one by one through said list, sending an ISBN search request to all provider APIs to get detailed information about each book.
+    /// Information from multiple providers for the same ISBN is merged into a single result.
+    /// When successful, returns a list of IsbnBookDetailsDto objects with detailed information about the found books; the list may be empty if no matches were found.
+    /// Guest users have a rate limit on how many requests they can send.
+    /// </remarks>
+    /// <returns>
+    /// <list type="bullet">
+    /// <item><b>200 Ok</b> - when the search is successful (may return an empty list)</item>
+    /// <item><b>400 Bad Request</b> - if the provided title is null, empty, or consists only of whitespace.</item>
+    /// <item><b>429 Too Many Requests</b> - if a guest user sends too many requests.</item>
+    /// </list>
+    /// </returns>
+    [EnableRateLimiting("HeavySearchRateLimit")]
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return BadRequest("Title cannot be empty.");
+        }
+        var books = await _bookService.SearchBooksByTitleAsync(title);
+        return Ok(books);
     }
 }

@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Bookself.Services.Interfaces;
 using Bookself.DTOs;
+using Bookself.Helpers;
 using Bookself.Services.Interfaces;
 
 namespace Bookself.Services;
@@ -12,6 +13,21 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
     public int Priority => 1;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
+    {
+        var dto = await FetchByIsbnAsync(isbn);
+        if (dto != null) return dto;
+
+        var isbn10 = IsbnConverter.ConvertIsbn13ToIsbn10(isbn);
+        if (isbn10 != null)
+        {
+            logger.LogInformation("ISBN-13 {Isbn13} not found in PNL, retrying with ISBN-10 {Isbn10}", isbn, isbn10);
+            dto = await FetchByIsbnAsync(isbn10);
+        }
+        
+        return dto;
+    }
+    
+    private async Task<IsbnBookDetailsDto?> FetchByIsbnAsync(string isbn)
     {
         var requestUri = $"https://data.bn.org.pl/api/networks/bibs.json?isbnIssn={isbn}";
         logger.LogInformation("Calling Polish National Library API: {RequestUri}", requestUri);
@@ -33,12 +49,60 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
         {
             return null;
         }
+        
+        var dto = ParseMarcData(bibs[0]);
+        if (string.IsNullOrWhiteSpace(dto.Isbn)) dto.Isbn = isbn;
+        return dto;
+    }
 
-        var bookData = bibs[0];
+    public async Task<IEnumerable<string>> SearchIsbnsByTitleAsync(string title)
+    {
+        var requestUri = $"https://data.bn.org.pl/api/networks/bibs.json?title={Uri.EscapeDataString(title)}";
+        logger.LogInformation("Calling Polish National Library API for title: {RequestUri}", requestUri);
+    
+        var response = await httpClient.GetAsync(requestUri);
+        if (!response.IsSuccessStatusCode) return Enumerable.Empty<string>();
+    
+        var content = await response.Content.ReadAsStringAsync();
+        using var document = JsonDocument.Parse(content);
+        var root = document.RootElement;
+    
+        if (!root.TryGetProperty("bibs", out var bibs) || bibs.GetArrayLength() == 0) 
+            return Enumerable.Empty<string>();
+    
+        var isbns = new List<string>();
 
+        foreach (var bib in bibs.EnumerateArray())
+        {
+            if (bib.TryGetProperty("marc", out var marc) && marc.TryGetProperty("fields", out var fields))
+            {
+                foreach (var field in fields.EnumerateArray())
+                {
+                    var property = field.EnumerateObject().FirstOrDefault();
+                    if (property.Name == "020")
+                    {
+                        var isbnVal = GetSubfieldValue(property.Value, "a");
+                        if (!string.IsNullOrWhiteSpace(isbnVal))
+                        {
+                            var cleanIsbn = isbnVal.Split(' ')[0].Replace("-", "");
+                            if (!string.IsNullOrWhiteSpace(cleanIsbn))
+                            {
+                                isbns.Add(cleanIsbn);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    
+        return isbns.Distinct();
+    }
+
+    private IsbnBookDetailsDto? ParseMarcData(JsonElement bookData)
+    {
         var dto = new IsbnBookDetailsDto
         {
-            Isbn = isbn!,
+            Isbn = string.Empty,
             Title = "Unknown Title",
             Authors = new List<string>(),
         };
@@ -59,8 +123,17 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
                 var tag = property.Name;
                 var fieldData = property.Value;
 
+                // 020 - ISBN
+                if (tag == "020")
+                {
+                    var isbnVal = GetSubfieldValue(fieldData, "a");
+                    if (!string.IsNullOrWhiteSpace(isbnVal))
+                    {
+                        dto.Isbn = isbnVal.Split(' ')[0].Replace("-", "");
+                    }
+                }
                 // 245 - Title info
-                if (tag == "245")
+                else if (tag == "245")
                 {
                     var titleMain = GetSubfieldValue(fieldData, "a");
                     var titleSubtitle = GetSubfieldValue(fieldData, "b");
@@ -74,7 +147,6 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
                         dto.Title = Regex.Replace(fullTitle, @"\s*[/=:]\s*$", "").Trim();
                     }
                 }
-                
                 // 100 - Main author, 700 - co-authors
                 else if (tag == "100" || tag == "700")
                 {
@@ -106,7 +178,6 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
                         dto.Publisher = publisher.TrimEnd(',', ';', ':').Trim();
                     }
                 }
-                
                 // 041 - Language Code (subfield "a" is the language of this specific book, language of the original release would be in subfield "h")
                 else if (tag == "041")
                 {
