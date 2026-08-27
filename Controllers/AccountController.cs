@@ -107,4 +107,17 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
 
         return Ok();
     }
+
+    [HttpGet("check-username")]
+    public async Task<ActionResult<bool>> CheckUsernameAvailability([FromQuery] string displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return BadRequest("Display name cannot be empty.");
+        }
+
+        var exists = await unitOfWork.MemberRepository.DisplayNameExistsAsync(displayName);
+
+        return Ok(!exists);
+    }
 }
