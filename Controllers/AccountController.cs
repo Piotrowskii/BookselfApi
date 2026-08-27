@@ -59,11 +59,11 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         var user = await userManager.Users.Include(u => u.Member)
             .FirstOrDefaultAsync(u => u.Email == loginDto.Email);
 
-        if (user == null) return Unauthorized("Invalid email");
+        if (user == null) return Unauthorized("Wrong email or password.");
 
         var result = await userManager.CheckPasswordAsync(user, loginDto.Password);
 
-        if (!result) return Unauthorized("Invalid password");
+        if (!result) return Unauthorized("Wrong email or password.");
 
         var refreshToken = await GenerateAndSaveRefreshTokenAsync(user);
 
