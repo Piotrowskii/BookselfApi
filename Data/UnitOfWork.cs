@@ -28,7 +28,8 @@ private IMemberRepository? _memberRepository;
     {
         try
         {
-            return await context.SaveChangesAsync() > 0;
+            await context.SaveChangesAsync();
+            return true;
         }
         catch (DbUpdateException ex)
         {
