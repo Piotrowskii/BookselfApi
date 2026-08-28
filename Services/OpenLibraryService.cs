@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bookself.DTOs;
 using Bookself.Services.Interfaces;
@@ -12,10 +13,15 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
-        var requestUri = $"https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data";
+        var requestUri = $"https://openlibrary.org/isbn/{isbn}.json";
         logger.LogInformation("Calling Open Library API: {RequestUri}", requestUri);
 
-        var response = await httpClient.GetAsync(requestUri);
+        using var response = await httpClient.GetAsync(requestUri);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
 
         if (!response.IsSuccessStatusCode)
         {
@@ -27,35 +33,26 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         var content = await response.Content.ReadAsStringAsync();
         using var document = JsonDocument.Parse(content);
         var root = document.RootElement;
-        var key = $"ISBN:{isbn}";
 
-        if (!root.TryGetProperty(key, out var bookData))
-        {
-            return null;
-        }
-        
+        var authors = await ResolveAuthorsAsync(root);
+
         var dto = new IsbnBookDetailsDto
         {
             Isbn = isbn,
-            Title = bookData.TryGetProperty("title", out var title) ? title.GetString() ?? "Unknown Title" : "Unknown Title",
-            Authors = new List<string>(),
-            YearPublished = bookData.TryGetProperty("publish_date", out var pubDate) ? ParsePublishedDateYear(pubDate.GetString()) : null,
-            Publisher = bookData.TryGetProperty("publishers", out var pubs) && pubs.GetArrayLength() > 0 && pubs[0].TryGetProperty("name", out var pName) ? pName.GetString() : null,
-            CoverUrl = bookData.TryGetProperty("cover", out var cover) && cover.TryGetProperty("large", out var cLarge) ? cLarge.GetString() : null
+            Title =
+                root.TryGetProperty("title", out var title) ? title.GetString() ?? "Unknown Title" : "Unknown Title",
+            Authors = authors,
+            YearPublished = root.TryGetProperty("publish_date", out var pubDate)
+                ? ParsePublishedDateYear(pubDate.GetString())
+                : null,
+            Publisher = root.TryGetProperty("publishers", out var publishers) && publishers.ValueKind == JsonValueKind.Array && publishers.GetArrayLength() > 0
+                ? publishers[0].GetString()
+                : null,
+            Description = ParseDescription(root),
+            Language = ParseLanguage(root),
+            CoverUrl = ParseCoverUrl(root)
         };
-
-        if (bookData.TryGetProperty("authors", out var authorsArray))
-        {
-            foreach (var author in authorsArray.EnumerateArray())
-            {
-                if (author.TryGetProperty("name", out var name))
-                {
-                    var authorName = name.GetString();
-                    if (!string.IsNullOrWhiteSpace(authorName)) dto.Authors.Add(authorName);
-                }
-            }
-        }
-
+        
         return dto;
     }
 
@@ -64,7 +61,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         var requestUri = $"https://openlibrary.org/search.json?title={Uri.EscapeDataString(title)}&limit=20&fields=isbn";
         logger.LogInformation("Calling Open Library API for title: {RequestUri}", requestUri);
         
-        var response = await httpClient.GetAsync(requestUri);
+        using var response = await httpClient.GetAsync(requestUri);
         if (!response.IsSuccessStatusCode)
         {
             return Enumerable.Empty<string>();
@@ -74,7 +71,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         using var document = JsonDocument.Parse(content);
         var root = document.RootElement;
 
-        if (!root.TryGetProperty("docs", out var docs) || docs.GetArrayLength() == 0)
+        if (!root.TryGetProperty("docs", out var docs) || docs.ValueKind != JsonValueKind.Array || docs.GetArrayLength() == 0)
         {
             return Enumerable.Empty<string>();
         }
@@ -83,9 +80,8 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 
         foreach (var doc in docs.EnumerateArray())
         {
-            if (doc.TryGetProperty("isbn", out var isbnProp) && isbnProp.GetArrayLength() > 0)
+            if (doc.TryGetProperty("isbn", out var isbnProp) && isbnProp.ValueKind == JsonValueKind.Array && isbnProp.GetArrayLength() > 0)
             {
-                string? bestIsbn = null;
                 foreach (var item in isbnProp.EnumerateArray())
                 {
                     var val = item.GetString()?.Trim().Replace("-", "");
@@ -102,6 +98,90 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         return isbns.Distinct();
     }
 
+    private async Task<List<string>> ResolveAuthorsAsync(JsonElement root)
+    {
+        var authors = new List<string>();
+
+        if (!root.TryGetProperty("authors", out var authorsArray) || authorsArray.ValueKind != JsonValueKind.Array)
+        {
+            return authors;
+        }
+        
+        var authorKeys = authorsArray.EnumerateArray()
+            .Where(a => a.TryGetProperty("key", out _))
+            .Select(a => a.GetProperty("key").GetString())
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Cast<string>()
+            .ToList();
+        
+        if (authorKeys.Count == 0) return authors;
+
+        var resolveTasks = authorKeys.Select(async key =>
+        {
+            try
+            {
+                using var response = await httpClient.GetAsync($"https://openlibrary.org{key}.json");
+                if (!response.IsSuccessStatusCode) return null;
+
+                var content = await response.Content.ReadAsStringAsync();
+                using var doc = JsonDocument.Parse(content);
+
+                return doc.RootElement.TryGetProperty("name", out var name) ? name.GetString() : null;
+            }
+            catch (HttpRequestException)
+            {
+                return null;
+            }
+        });
+
+        var resolvedNames = await Task.WhenAll(resolveTasks);
+        
+        authors.AddRange(resolvedNames.Where(n => !string.IsNullOrWhiteSpace(n))!);
+        
+        return authors;
+    }
+
+    private string? ParseDescription(JsonElement root)
+    {
+        if (!root.TryGetProperty("description", out var description)) return null;
+
+        if (description.ValueKind == JsonValueKind.String)
+        {
+            return description.GetString();
+        }
+
+        if (description.ValueKind == JsonValueKind.Object && description.TryGetProperty("value", out var value))
+        {
+            return value.GetString();
+        }
+
+        return null;
+    }
+
+    private string? ParseLanguage(JsonElement root)
+    {
+        if (!root.TryGetProperty("languages", out var languages) || languages.ValueKind != JsonValueKind.Array || languages.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        if (!languages[0].TryGetProperty("key", out var langKey)) return null;
+        
+        return langKey.GetString()?.Split('/').LastOrDefault();
+    }
+
+    private string? ParseCoverUrl(JsonElement root)
+    {
+        if (!root.TryGetProperty("covers", out var covers) || covers.ValueKind != JsonValueKind.Array || covers.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        var coverId = covers[0].GetInt32();
+
+        return $"https://covers.openlibrary.org/b/id/{coverId}-L.jpg";
+    }
+    
     private int? ParsePublishedDateYear(string? publishedDate)
     {
         if (string.IsNullOrWhiteSpace(publishedDate)) return null;
