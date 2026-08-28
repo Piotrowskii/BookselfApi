@@ -16,7 +16,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         var requestUri = $"https://openlibrary.org/isbn/{isbn}.json";
         logger.LogInformation("Calling Open Library API: {RequestUri}", requestUri);
 
-        var response = await httpClient.GetAsync(requestUri);
+        using var response = await httpClient.GetAsync(requestUri);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
@@ -45,7 +45,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
             YearPublished = root.TryGetProperty("publish_date", out var pubDate)
                 ? ParsePublishedDateYear(pubDate.GetString())
                 : null,
-            Publisher = root.TryGetProperty("publishers", out var publishers) && publishers.GetArrayLength() > 0
+            Publisher = root.TryGetProperty("publishers", out var publishers) && publishers.ValueKind == JsonValueKind.Array && publishers.GetArrayLength() > 0
                 ? publishers[0].GetString()
                 : null,
             Description = ParseDescription(root),
@@ -61,7 +61,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         var requestUri = $"https://openlibrary.org/search.json?title={Uri.EscapeDataString(title)}&limit=20&fields=isbn";
         logger.LogInformation("Calling Open Library API for title: {RequestUri}", requestUri);
         
-        var response = await httpClient.GetAsync(requestUri);
+        using var response = await httpClient.GetAsync(requestUri);
         if (!response.IsSuccessStatusCode)
         {
             return Enumerable.Empty<string>();
@@ -71,7 +71,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         using var document = JsonDocument.Parse(content);
         var root = document.RootElement;
 
-        if (!root.TryGetProperty("docs", out var docs) || docs.GetArrayLength() == 0)
+        if (!root.TryGetProperty("docs", out var docs) || docs.ValueKind != JsonValueKind.Array || docs.GetArrayLength() == 0)
         {
             return Enumerable.Empty<string>();
         }
@@ -80,7 +80,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 
         foreach (var doc in docs.EnumerateArray())
         {
-            if (doc.TryGetProperty("isbn", out var isbnProp) && isbnProp.GetArrayLength() > 0)
+            if (doc.TryGetProperty("isbn", out var isbnProp) && isbnProp.ValueKind == JsonValueKind.Array && isbnProp.GetArrayLength() > 0)
             {
                 foreach (var item in isbnProp.EnumerateArray())
                 {
@@ -102,7 +102,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
     {
         var authors = new List<string>();
 
-        if (!root.TryGetProperty("authors", out var authorsArray))
+        if (!root.TryGetProperty("authors", out var authorsArray) || authorsArray.ValueKind != JsonValueKind.Array)
         {
             return authors;
         }
@@ -120,7 +120,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
         {
             try
             {
-                var response = await httpClient.GetAsync($"https://openlibrary.org{key}.json");
+                using var response = await httpClient.GetAsync($"https://openlibrary.org{key}.json");
                 if (!response.IsSuccessStatusCode) return null;
 
                 var content = await response.Content.ReadAsStringAsync();
@@ -160,7 +160,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 
     private string? ParseLanguage(JsonElement root)
     {
-        if (!root.TryGetProperty("languages", out var languages) || languages.GetArrayLength() == 0)
+        if (!root.TryGetProperty("languages", out var languages) || languages.ValueKind != JsonValueKind.Array || languages.GetArrayLength() == 0)
         {
             return null;
         }
@@ -172,7 +172,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 
     private string? ParseCoverUrl(JsonElement root)
     {
-        if (!root.TryGetProperty("covers", out var covers) || covers.GetArrayLength() == 0)
+        if (!root.TryGetProperty("covers", out var covers) || covers.ValueKind != JsonValueKind.Array || covers.GetArrayLength() == 0)
         {
             return null;
         }
