@@ -15,7 +15,7 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
     {
         if (string.IsNullOrWhiteSpace(displayName)) return [];
         
-        var searchedName = displayName.ToLower();
+        var searchedName = displayName.Trim().ToLower();
 
         var query = context.Members
             .Where(m => m.Id != currentMemberId)
@@ -27,7 +27,7 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
 
     public async Task<bool> DisplayNameExistsAsync(string displayName)
     {
-        var normalizedDisplayName = displayName.ToLower();
+        var normalizedDisplayName = displayName.Trim().ToLower();
         return await context.Members.AnyAsync(m => m.DisplayName.ToLower() == normalizedDisplayName);
     }
 

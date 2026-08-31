@@ -15,6 +15,9 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto registerDto)
     {
+        var displayName = registerDto.DisplayName.Trim();
+        var email = registerDto.Email.Trim();
+        
         if (await unitOfWork.MemberRepository.DisplayNameExistsAsync(registerDto.DisplayName))
         {
             ModelState.AddModelError("identity", "This display name is already taken.");
@@ -23,14 +26,14 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         
         var user = new AppUser
         {
-            Email = registerDto.Email,
-            UserName = registerDto.Email,
+            Email = email,
+            UserName = email,
         };
 
         user.Member = new Member
         {
             Id = user.Id,
-            DisplayName = registerDto.DisplayName,
+            DisplayName = displayName,
             Country = registerDto.Country?.ToUpper()
         };
         
@@ -56,8 +59,10 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
     [HttpPost("login")]
     public async Task<ActionResult<UserDto>> Login(LoginDto loginDto)
     {
+        var email = loginDto.Email.Trim();
+        
         var user = await userManager.Users.Include(u => u.Member)
-            .FirstOrDefaultAsync(u => u.Email == loginDto.Email);
+            .FirstOrDefaultAsync(u => u.Email == email);
 
         if (user == null) return Unauthorized("Wrong email or password.");
 

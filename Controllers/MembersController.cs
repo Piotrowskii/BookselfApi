@@ -41,9 +41,9 @@ namespace Bookself.Controllers
             var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
             
-            member.DisplayName = memberUpdateDto.DisplayName ?? member.DisplayName;
-            member.Description = memberUpdateDto.Description ?? member.Description;
-            member.Country = memberUpdateDto.Country?.ToUpper() ?? member.Country;
+            member.DisplayName = memberUpdateDto.DisplayName?.Trim() ?? member.DisplayName;
+            member.Description = memberUpdateDto.Description?.Trim() ?? member.Description;
+            member.Country = memberUpdateDto.Country?.Trim().ToUpper() ?? member.Country;
             
             if (await unitOfWork.Complete()) return Ok(member.ToDto());
             return BadRequest("Failed to update member");
