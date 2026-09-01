@@ -17,6 +17,8 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
     [HttpPost]
     public async Task<ActionResult<SyncResponseDto>> Sync([FromBody] SyncRequestDto request)
     {
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        
         var currentUserId = User.GetMemberId();
         
         await ProcessMemberBooksAsync(request.Changes.MemberBooks, currentUserId);

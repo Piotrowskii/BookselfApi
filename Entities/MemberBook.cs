@@ -6,6 +6,7 @@ namespace Bookself.Entities;
 public class MemberBook : SyncEntity
 {
     public required FavouriteStatus FavouriteStatus { get; set; } = FavouriteStatus.None;
+    [MaxLength(500)]
     public required string Title {get; set;}
     public List<String> Authors {get; set;} = [];
     public required MemberBookStatus BookStatus {get; set;}
