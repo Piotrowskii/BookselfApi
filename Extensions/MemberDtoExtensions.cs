@@ -13,7 +13,7 @@ public static class MemberDtoExtensions
             DisplayName = member.DisplayName,
             ImageUrl = member.ImageUrl,
             Description = member.Description,
-            Country = member.Country,
+            CountryCode = member.CountryCode,
             Created = member.Created
         };
     }

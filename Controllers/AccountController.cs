@@ -34,7 +34,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         {
             Id = user.Id,
             DisplayName = displayName,
-            Country = registerDto.Country?.ToUpper()
+            CountryCode = registerDto.CountryCode?.ToUpper()
         };
         
         var result = await userManager.CreateAsync(user, registerDto.Password);

@@ -166,7 +166,7 @@ namespace Bookself.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
-                    b.Property<string>("Country")
+                    b.Property<string>("CountryCode")
                         .HasColumnType("text");
 
                     b.Property<DateTime>("Created")
