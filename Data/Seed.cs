@@ -21,8 +21,8 @@ public static class Seed
         var u1Id = Guid.CreateVersion7().ToString();
         var u2Id = Guid.CreateVersion7().ToString();
 
-        var u1 = new AppUser { Id = u1Id, UserName = "alice@test.com", Email = "alice@test.com", Member = new Member { Id = u1Id, DisplayName = "Alice", Country = "PL", Created = now } };
-        var u2 = new AppUser { Id = u2Id, UserName = "bob@test.com", Email = "bob@test.com", Member = new Member { Id = u2Id, DisplayName = "Bob", Country = "PL", Created = now } };
+        var u1 = new AppUser { Id = u1Id, UserName = "alice@test.com", Email = "alice@test.com", Member = new Member { Id = u1Id, DisplayName = "Alice", CountryCode = "PL", Created = now } };
+        var u2 = new AppUser { Id = u2Id, UserName = "bob@test.com", Email = "bob@test.com", Member = new Member { Id = u2Id, DisplayName = "Bob", CountryCode = "PL", Created = now } };
         
         // Create users and assign the Member role
         await userManager.CreateAsync(u1, "zaq1@WSX");

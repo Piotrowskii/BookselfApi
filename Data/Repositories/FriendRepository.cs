@@ -51,7 +51,7 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
                 Id = x.FriendId,
                 DisplayName = x.Friend.DisplayName,
                 ImageUrl = x.Friend.ImageUrl,
-                Country = x.Friend.Country,
+                CountryCode = x.Friend.CountryCode,
                 Description = x.Friend.Description,
                 ModifiedAt = x.ModifiedAt
             })
@@ -67,7 +67,7 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
                 Id = x.Member.Id,
                 DisplayName = x.Member.DisplayName,
                 ImageUrl = x.Member.ImageUrl,
-                Country = x.Member.Country,
+                CountryCode = x.Member.CountryCode,
                 Description = x.Member.Description,
                 ModifiedAt = x.ModifiedAt
             })
