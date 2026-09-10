@@ -39,7 +39,7 @@ public static class Seed
         foreach (var userId in new[] { u1Id, u2Id })
         {
             var bookshelfId = Guid.CreateVersion7();
-            context.Add(new Bookshelf { Id = bookshelfId, Name = "My Main Bookshelf", MemberId = userId, UpdatedAt = now });
+            context.Add(new Bookshelf { Id = bookshelfId, Name = "My Main Bookshelf", MemberId = userId, UpdatedAt = now, BookWidth = 15, Order = 1});
 
             // Create 6 shelves
             var shelves = Enumerable.Range(1, 6).Select(i => new Shelf { Id = Guid.CreateVersion7(), Order = i, BookshelfId = bookshelfId, UpdatedAt = now }).ToList();

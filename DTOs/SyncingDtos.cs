@@ -45,6 +45,8 @@ public class MemberBookSyncDto : SyncEntityDto
 public class BookshelfSyncDto : SyncEntityDto
 {
     public string Name { get; set; } = null!;
+    public required int Order { get; set; }
+    public required int BookWidth { get; set; }
     public string MemberId { get; set; } = null!;
 }
 
