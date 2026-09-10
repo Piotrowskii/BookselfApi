@@ -12,6 +12,8 @@ public class LibraryBookshelfDto
 {
     public required Guid Id { get; set; }
     public required string Name { get; set; }
+    public required int Order { get; set; }
+    public required int BookWidth { get; set; }
     public List<LibraryShelfDto> Shelves { get; set; } = [];
 }
 

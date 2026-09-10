@@ -31,6 +31,8 @@ public static class SyncDtoExtensions
             UpdatedAt = bs.UpdatedAt,
             DeletedAt = bs.DeletedAt,
             Name = bs.Name,
+            Order = bs.Order,
+            BookWidth =  bs.BookWidth,
             MemberId = bs.MemberId
         };
     }

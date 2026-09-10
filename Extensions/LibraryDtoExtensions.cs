@@ -11,6 +11,8 @@ public static class LibraryDtoExtensions
         {
             Id = bookshelf.Id,
             Name = bookshelf.Name,
+            Order = bookshelf.Order,
+            BookWidth =  bookshelf.BookWidth,
             Shelves = bookshelf.Shelves
                 .OrderBy(s => s.Order)
                 .Select(s => s.ToLibraryDto())
