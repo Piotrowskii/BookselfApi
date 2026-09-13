@@ -257,6 +257,33 @@ namespace Bookself.Migrations
                     b.ToTable("MemberPreferences");
                 });
 
+            modelBuilder.Entity("Bookself.Entities.Photo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("MemberId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PublicId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .IsUnique();
+
+                    b.ToTable("Photos");
+                });
+
             modelBuilder.Entity("Bookself.Entities.Shelf", b =>
                 {
                     b.Property<Guid>("Id")
@@ -528,6 +555,17 @@ namespace Bookself.Migrations
                     b.Navigation("Member");
                 });
 
+            modelBuilder.Entity("Bookself.Entities.Photo", b =>
+                {
+                    b.HasOne("Bookself.Entities.Member", "Member")
+                        .WithOne("Photo")
+                        .HasForeignKey("Bookself.Entities.Photo", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("Bookself.Entities.Shelf", b =>
                 {
                     b.HasOne("Bookself.Entities.Bookshelf", "Bookshelf")
@@ -651,6 +689,8 @@ namespace Bookself.Migrations
                     b.Navigation("Books");
 
                     b.Navigation("Friendships");
+
+                    b.Navigation("Photo");
                 });
 
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>

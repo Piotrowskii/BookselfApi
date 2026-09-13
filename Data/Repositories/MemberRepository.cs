@@ -14,7 +14,7 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
     public async Task<IReadOnlyList<Member>> GetMembersAsync(string displayName, string currentMemberId)
     {
         if (string.IsNullOrWhiteSpace(displayName)) return [];
-        
+
         var searchedName = displayName.Trim().ToLower();
 
         var query = context.Members
@@ -34,5 +34,12 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
     public void Update(Member member)
     {
         context.Entry(member).State = EntityState.Modified;
+    }
+
+    public async Task<Member?> GetMemberForUpdate(string id)
+    {
+        return await context.Members
+            .Include(x => x.Photo)
+            .SingleOrDefaultAsync(x => x.Id == id);
     }
 }

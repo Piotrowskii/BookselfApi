@@ -8,11 +8,12 @@ using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Bookself.Data.Repositories;
 
 namespace Bookself.Controllers
 {
     [Authorize]
-    public class MembersController(IUnitOfWork unitOfWork) : BaseApiController
+    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService) : BaseApiController
     {
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
@@ -40,11 +41,11 @@ namespace Bookself.Controllers
             var memberId = User.GetMemberId();
             var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
-            
+
             member.DisplayName = memberUpdateDto.DisplayName?.Trim() ?? member.DisplayName;
             member.Description = memberUpdateDto.Description?.Trim() ?? member.Description;
             member.Country = memberUpdateDto.Country?.Trim().ToUpper() ?? member.Country;
-            
+
             if (await unitOfWork.Complete()) return Ok(member.ToDto());
             return BadRequest("Failed to update member");
         }
@@ -53,7 +54,7 @@ namespace Bookself.Controllers
         public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id)
         {
             // TODO: Member preferences are not implemented at the moment - every user can see everyone's library.
-            
+
             var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
             if (targetMember == null) return NotFound();
 
@@ -66,7 +67,7 @@ namespace Bookself.Controllers
                 ImageUrl = targetMember.ImageUrl,
                 Bookshelves = bookshelves.Select(bs => bs.ToLibraryDto()).ToList()
             };
-            
+
             return Ok(dto);
         }
 
@@ -74,7 +75,7 @@ namespace Bookself.Controllers
         public async Task<ActionResult<MemberPreferencesDto>> GetPreferences()
         {
             var memberId = User.GetMemberId();
-            
+
             var preferences = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
 
             if (preferences == null)
@@ -114,17 +115,68 @@ namespace Bookself.Controllers
         public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id)
         {
             var currentMemberId = User.GetMemberId();
-            
+
             var profileData = await unitOfWork.MemberBookRepository.GetMemberProfileDetailsAsync(id);
 
             if (profileData == null)
             {
                 return NotFound("Member not found");
             }
-            
+
             profileData.FriendshipStatus = await unitOfWork.FriendRepository.GetFriendConnectionStatusAsync(currentMemberId, id);
-            
+
             return Ok(profileData);
+        }
+
+        [HttpPost("photo")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<MemberDto>> UpdateProfilePhoto([FromForm] PhotoUploadDto request)
+        {
+            var file = request.File;
+            var member = await unitOfWork.MemberRepository.GetMemberForUpdate(User.GetMemberId());
+
+            if (member == null) return NotFound("Nie znaleziono użytkownika.");
+
+            if (file == null)
+            {
+                if (member.Photo != null && member.Photo.PublicId != null)
+                {
+                    var deleteResult = await photoService.DeletePhotoAsync(member.Photo.PublicId);
+                    if (deleteResult.Error != null) return BadRequest(deleteResult.Error.Message);
+
+                    member.Photo = null;
+                }
+
+                member.ImageUrl = null;
+                if (await unitOfWork.Complete()) return Ok(member.ToDto());
+
+                return BadRequest("Brak zdjęcia do usunięcia lub problem z zapisem.");
+            }
+
+            var uploadResult = await photoService.AddPhotoAsync(file);
+            if (uploadResult.Error != null) return BadRequest(uploadResult.Error.Message);
+
+            if (member.Photo != null && member.Photo.PublicId != null)
+            {
+                await photoService.DeletePhotoAsync(member.Photo.PublicId);
+            }
+
+            var newPhoto = new Photo
+            {
+                Url = uploadResult.SecureUrl.AbsoluteUri,
+                PublicId = uploadResult.PublicId,
+                MemberId = member.Id
+            };
+
+            member.Photo = newPhoto;
+            member.ImageUrl = newPhoto.Url;
+
+            if (await unitOfWork.Complete())
+            {
+                return CreatedAtAction(nameof(GetMember), new { id = member.Id }, member.ToDto());
+            }
+
+            return BadRequest("Problem z zapisaniem zdjęcia.");
         }
     }
 }
