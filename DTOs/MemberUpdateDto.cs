@@ -8,5 +8,5 @@ public class MemberUpdateDto
     public string? Description { get; set; }
     
     [ValidCountry]
-    public string? Country { get; set; }
+    public string? CountryCode { get; set; }
 }

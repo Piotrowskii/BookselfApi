@@ -21,8 +21,8 @@ public static class Seed
         var u1Id = Guid.CreateVersion7().ToString();
         var u2Id = Guid.CreateVersion7().ToString();
 
-        var u1 = new AppUser { Id = u1Id, UserName = "alice@test.com", Email = "alice@test.com", Member = new Member { Id = u1Id, DisplayName = "Alice", Country = "PL", Created = now } };
-        var u2 = new AppUser { Id = u2Id, UserName = "bob@test.com", Email = "bob@test.com", Member = new Member { Id = u2Id, DisplayName = "Bob", Country = "PL", Created = now } };
+        var u1 = new AppUser { Id = u1Id, UserName = "alice@test.com", Email = "alice@test.com", Member = new Member { Id = u1Id, DisplayName = "Alice", CountryCode = "PL", Created = now } };
+        var u2 = new AppUser { Id = u2Id, UserName = "bob@test.com", Email = "bob@test.com", Member = new Member { Id = u2Id, DisplayName = "Bob", CountryCode = "PL", Created = now } };
         
         // Create users and assign the Member role
         await userManager.CreateAsync(u1, "zaq1@WSX");
@@ -39,7 +39,7 @@ public static class Seed
         foreach (var userId in new[] { u1Id, u2Id })
         {
             var bookshelfId = Guid.CreateVersion7();
-            context.Add(new Bookshelf { Id = bookshelfId, Name = "My Main Bookshelf", MemberId = userId, UpdatedAt = now });
+            context.Add(new Bookshelf { Id = bookshelfId, Name = "My Main Bookshelf", MemberId = userId, UpdatedAt = now, BookWidth = 15, Order = 1});
 
             // Create 6 shelves
             var shelves = Enumerable.Range(1, 6).Select(i => new Shelf { Id = Guid.CreateVersion7(), Order = i, BookshelfId = bookshelfId, UpdatedAt = now }).ToList();

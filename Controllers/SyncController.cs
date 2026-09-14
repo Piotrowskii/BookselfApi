@@ -128,6 +128,8 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                     UpdatedAt = dateToSet,
                     DeletedAt = dto.DeletedAt,
                     Name = dto.Name,
+                    Order = dto.Order,
+                    BookWidth = dto.BookWidth,
                     MemberId = userId
                 });
             }
@@ -136,6 +138,8 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
                 bookshelf.UpdatedAt = dateToSet;
                 bookshelf.DeletedAt = dto.DeletedAt;
                 bookshelf.Name = dto.Name;
+                bookshelf.Order = dto.Order;
+                bookshelf.BookWidth = dto.BookWidth;
             }
         }
     }

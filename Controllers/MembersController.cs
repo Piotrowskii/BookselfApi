@@ -41,11 +41,19 @@ namespace Bookself.Controllers
             var memberId = User.GetMemberId();
             var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
-
-            member.DisplayName = memberUpdateDto.DisplayName?.Trim() ?? member.DisplayName;
-            member.Description = memberUpdateDto.Description?.Trim() ?? member.Description;
-            member.Country = memberUpdateDto.Country?.Trim().ToUpper() ?? member.Country;
-
+            
+            member.DisplayName = string.IsNullOrWhiteSpace(memberUpdateDto.DisplayName) 
+                ? member.DisplayName 
+                : memberUpdateDto.DisplayName.Trim();
+            
+            member.Description = string.IsNullOrWhiteSpace(memberUpdateDto.Description) 
+                ? null 
+                : memberUpdateDto.Description.Trim();
+        
+            member.CountryCode = string.IsNullOrWhiteSpace(memberUpdateDto.CountryCode) 
+                ? null 
+                : memberUpdateDto.CountryCode.Trim().ToUpper();
+            
             if (await unitOfWork.Complete()) return Ok(member.ToDto());
             return BadRequest("Failed to update member");
         }

@@ -14,5 +14,5 @@ public class RegisterDto
     [MinLength(8)]
     public string Password { get; set; } = "";
     [ValidCountry]
-    public string? Country { get; set; }
+    public string? CountryCode { get; set; }
 }

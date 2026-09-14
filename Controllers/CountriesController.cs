@@ -8,7 +8,7 @@ namespace Bookself.Controllers;
 
 public class CountriesController(ILocationService locationService, ICountryProvider countryProvider) : BaseApiController
 {
-    [HttpGet]
+    /*[HttpGet]
     public ActionResult<IEnumerable<CountryDto>> GetCountries()
     {
         var countries = countryProvider.GetCountries()
@@ -21,7 +21,7 @@ public class CountriesController(ILocationService locationService, ICountryProvi
             .ToList();
         
         return Ok(countries);
-    }
+    }*/
 
     [HttpGet("detect")]
     public async Task<ActionResult<CountryDto>> DetectUserCountry()

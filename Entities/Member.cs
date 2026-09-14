@@ -5,13 +5,12 @@ namespace Bookself.Entities;
 
 public class Member
 {
-    public required string Id { get; set; }
-    public string? ImageUrl { get; set; }
-    public Photo? Photo { get; set; }
-    public required string DisplayName { get; set; }
-    public DateTime Created { get; set; } = DateTime.UtcNow;
-    public string? Description { get; set; }
-    public string? Country { get; set; }
+    public required string Id {get; set;}
+    public string? ImageUrl {get; set;}
+    public required string DisplayName {get; set;}
+    public DateTime Created {get; set;} = DateTime.UtcNow;
+    public string? Description {get; set;}
+    public string? CountryCode {get; set;}
 
     //nav
     public List<MemberFriend> Friendships { get; set; } = [];
