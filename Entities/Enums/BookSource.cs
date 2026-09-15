@@ -1,0 +1,8 @@
+﻿namespace Bookself.Entities.Enums;
+
+public enum BookSource
+{
+    Unknown = 0,
+    OpenLibrary = 1,
+    PolishNationalLibrary = 2
+}

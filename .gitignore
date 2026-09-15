@@ -529,3 +529,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 appsettings.json
+
+# Database dump
+bookself_books_dump.backup
