@@ -22,6 +22,8 @@ if "%PG_BIN_DIR%"=="" (
 
 set PATH=%PG_BIN_DIR%;%PATH%
 
+:tools_found
+
 set "SQL_SCRIPT=%~dp0import-books.sql"
 if not exist "%SQL_SCRIPT%" (
     echo ERROR: SQL script not found.
@@ -50,14 +52,29 @@ if "%PGPASSWORD%"=="" (
 echo Starting import. This may take a while...
 echo DO NOT CLOSE THIS WINDOW
 
-createdb -U postgres bookself_archive 2>nul
+echo Removing any leftover 'bookself_archive' database from a previous run...
+dropdb -U postgres --if-exists bookself_archive
+createdb -U postgres bookself_archive
 
 echo [1/2] Restoring database from backup file into a temporary database...
-pg_restore -U postgres -d bookself_archive --no-privileges "%DUMP_PATH%"
+pg_restore -U postgres -d bookself_archive --no-owner --no-privileges "%DUMP_PATH%"
+if errorlevel 1 (
+    echo.
+    echo ERROR: pg_restore failed. See messages above. Ask @RadnyM for help.
+    pause
+    exit /b 1
+)
 
-echo [2/2] Cpying data to bookself database...
+echo [2/2] Copying data to bookself database...
 psql -U postgres -d bookself -f "%SQL_SCRIPT%"
+if errorlevel 1 (
+    echo.
+    echo ERROR: import-books.sql failed - see messages above.
+    pause
+    exit /b 1
+)
 
+echo.
 echo Import complete.
 echo If everything works you can delete the 'bookself_archive' database.
 pause

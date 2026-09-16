@@ -21,7 +21,8 @@ namespace Bookself.Migrations
                 name: "Subjects",
                 table: "IsbnBooks",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValue: new List<string>());
         }
 
         /// <inheritdoc />
