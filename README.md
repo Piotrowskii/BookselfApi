@@ -13,8 +13,9 @@
 - user: postgres
 
 If not ask @RadnyM for help
+
 10. Do not close the window.
-10. Pray that it works and you won't just waste a lot of time for nothing.
+11. Pray that it works and you won't just waste a lot of time for nothing.
 
 When it's done it should say:
 "Import complete. 
