@@ -110,6 +110,10 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     modelBuilder.Entity<Member>()
         .HasIndex(m => m.DisplayName)
         .HasDatabaseName("IX_Members_DisplayName_Lower");
+
+    modelBuilder.Entity<IsbnBook>()
+        .Property(x => x.Source)
+        .HasConversion<string>();
   }
 }
 

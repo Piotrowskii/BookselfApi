@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Entities;
 public class IsbnBook
@@ -10,8 +11,10 @@ public class IsbnBook
     public string? Publisher {get; set;}
     public int? YearPublished {get; set;}
     public string? Language {get; set;}
-    public string? CoverUrl { get; set; }
+    public string? CoverUrl {get; set;}
     public List<String> Authors {get; set;} = [];
+    public List<string> Subjects {get; set;} = [];
+    public BookSource? Source {get; set;}
 
     //nav
     public List<MemberBook> MemberBooks { get; set; } = [];
