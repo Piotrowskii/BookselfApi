@@ -36,89 +36,86 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
             }
         }
 
-        // IsbnBook <---> MemberBook
-        modelBuilder.Entity<MemberBook>()
-            .HasOne(x => x.IsbnBook)
-            .WithMany(x => x.MemberBooks)
-            .HasForeignKey(x => x.Isbn)
-            .OnDelete(DeleteBehavior.SetNull);
+    // IsbnBook <---> MemberBook
+    modelBuilder.Entity<MemberBook>()
+        .HasOne(x => x.IsbnBook)
+        .WithMany(x => x.MemberBooks)
+        .HasForeignKey(x => x.Isbn)
+        .OnDelete(DeleteBehavior.SetNull);
+    
+    // Member <---> AppUser
+    modelBuilder.Entity<Member>()
+        .HasOne(x => x.AppUser)
+        .WithOne(x => x.Member)
+        .HasForeignKey<Member>(m => m.Id)
+        .OnDelete(DeleteBehavior.Cascade);
 
-        // Member <---> AppUser
-        modelBuilder.Entity<Member>()
-            .HasOne(x => x.AppUser)
-            .WithOne(x => x.Member)
-            .HasForeignKey<Member>(m => m.Id)
-            .OnDelete(DeleteBehavior.Cascade);
+    // Member <---> MemberFriends
+    modelBuilder.Entity<MemberFriend>()
+        .HasKey(x => new { x.MemberId, x.FriendId });
 
-        // Member <---> MemberFriends
-        modelBuilder.Entity<MemberFriend>()
-            .HasKey(x => new { x.MemberId, x.FriendId });
+    modelBuilder.Entity<Member>()
+        .HasMany(m => m.Friendships)
+        .WithOne(f => f.Member)
+        .HasForeignKey(f => f.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+        
+    modelBuilder.Entity<MemberFriend>()
+        .HasOne(x => x.Friend)
+        .WithMany()
+        .HasForeignKey(x => x.FriendId)
+        .OnDelete(DeleteBehavior.Restrict);
 
-        modelBuilder.Entity<Member>()
-            .HasMany(m => m.Friendships)
-            .WithOne(f => f.Member)
-            .HasForeignKey(f => f.MemberId)
-            .OnDelete(DeleteBehavior.Cascade);
+    // Member <---> Book
+    modelBuilder.Entity<MemberBook>()
+        .HasOne(x => x.Member)
+        .WithMany(x => x.Books)
+        .HasForeignKey(x => x.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<MemberFriend>()
-            .HasOne(x => x.Friend)
-            .WithMany()
-            .HasForeignKey(x => x.FriendId)
-            .OnDelete(DeleteBehavior.Restrict);
+    // Bookshelf <---> Member
+    modelBuilder.Entity<Bookshelf>()
+        .HasOne(x => x.Member)
+        .WithMany(x => x.BookShelves)
+        .HasForeignKey(x => x.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
 
-        // Member <---> Book
-        modelBuilder.Entity<MemberBook>()
-            .HasOne(x => x.Member)
-            .WithMany(x => x.Books)
-            .HasForeignKey(x => x.MemberId)
-            .OnDelete(DeleteBehavior.Cascade);
+    // Shelf <---> Bookshelf
+    modelBuilder.Entity<Shelf>()
+        .HasOne(x => x.Bookshelf)
+        .WithMany(x => x.Shelves)
+        .HasForeignKey(x => x.BookshelfId)
+        .OnDelete(DeleteBehavior.Cascade);
 
-        // Bookshelf <---> Member
-        modelBuilder.Entity<Bookshelf>()
-            .HasOne(x => x.Member)
-            .WithMany(x => x.BookShelves)
-            .HasForeignKey(x => x.MemberId)
-            .OnDelete(DeleteBehavior.Cascade);
+    // Shelfbook <---> Shelf
+    modelBuilder.Entity<ShelfBook>()
+        .HasOne(x => x.Shelf)
+        .WithMany(x => x.Books)
+        .HasForeignKey(x => x.ShelfId)
+        .OnDelete(DeleteBehavior.Cascade);
 
-        // Shelf <---> Bookshelf
-        modelBuilder.Entity<Shelf>()
-            .HasOne(x => x.Bookshelf)
-            .WithMany(x => x.Shelves)
-            .HasForeignKey(x => x.BookshelfId)
-            .OnDelete(DeleteBehavior.Cascade);
+    // Shelfbook <---> MemberBook
+    modelBuilder.Entity<ShelfBook>()
+        .HasOne(x => x.MemberBook)
+        .WithMany(x => x.ShelfBooks)
+        .HasForeignKey(x => x.MemberBookId)
+        .OnDelete(DeleteBehavior.Cascade);
+    
+    // Member <---> MemberPreferences
+    modelBuilder.Entity<MemberPreferences>()
+        .HasOne(x => x.Member)
+        .WithOne()
+        .HasForeignKey<MemberPreferences>(x => x.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+    
+    // Index for case-insensitive DisplayName lookups
+    modelBuilder.Entity<Member>()
+        .HasIndex(m => m.DisplayName)
+        .HasDatabaseName("IX_Members_DisplayName_Lower");
 
-        // Shelfbook <---> Shelf
-        modelBuilder.Entity<ShelfBook>()
-            .HasOne(x => x.Shelf)
-            .WithMany(x => x.Books)
-            .HasForeignKey(x => x.ShelfId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // Shelfbook <---> MemberBook
-        modelBuilder.Entity<ShelfBook>()
-            .HasOne(x => x.MemberBook)
-            .WithMany(x => x.ShelfBooks)
-            .HasForeignKey(x => x.MemberBookId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // Member <---> MemberPreferences
-        modelBuilder.Entity<MemberPreferences>()
-            .HasOne(x => x.Member)
-            .WithOne()
-            .HasForeignKey<MemberPreferences>(x => x.MemberId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // Member <---> Photo
-        modelBuilder.Entity<Member>()
-            .HasOne(m => m.Photo)
-            .WithOne(p => p.Member)
-            .HasForeignKey<Photo>(p => p.MemberId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // Index for case-insensitive DisplayName lookups
-        modelBuilder.Entity<Member>()
-            .HasIndex(m => m.DisplayName)
-            .HasDatabaseName("IX_Members_DisplayName_Lower");
-    }
+    modelBuilder.Entity<IsbnBook>()
+        .Property(x => x.Source)
+        .HasConversion<string>();
+  }
 }
 
