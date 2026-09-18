@@ -11,6 +11,15 @@ public class IsbnBookRepository(AppDbContext context) : IIsbnBookRepository
         return await context.IsbnBooks.FirstOrDefaultAsync(b => b.Isbn == isbn);
     }
 
+    public async Task<IEnumerable<IsbnBook>> SearchByTitleLocalAsync(string title)
+    {
+        var searchTerm = title.Trim().ToLower();
+        return await context.IsbnBooks
+            .Where(b => b.Title.ToLower().Contains(searchTerm))
+            .Take(20)
+            .ToListAsync();
+    }
+
     public void Add(IsbnBook book)
     {
         context.IsbnBooks.Add(book);

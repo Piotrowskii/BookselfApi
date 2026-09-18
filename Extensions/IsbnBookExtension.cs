@@ -16,7 +16,11 @@ public static class IsbnBookExtension
             YearPublished = book.YearPublished,
             Language = book.Language,
             CoverUrl = book.CoverUrl,
-            Authors = book.Authors
+            Authors = book.Authors,
+            Subjects = book.Subjects,
+            Source = book.Source,
+            UpdatedAt = book.UpdatedAt,
+            CoverLastCheckedAt = book.CoverLastCheckedAt,
         };
     }
 }

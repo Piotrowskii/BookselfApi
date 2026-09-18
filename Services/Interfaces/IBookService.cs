@@ -4,6 +4,8 @@ namespace Bookself.Services.Interfaces;
 
 public interface IBookService
 {
-    Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn);
-    Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title);
+    Task<IsbnBookDetailsDto?> GetBookByIsbnLocalAsync(string isbn);
+    Task<IsbnBookDetailsDto?> GetBookByIsbnExternalAsync(string isbn);
+    Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleLocalAsync(string title);
+    Task<string?> FetchCoverAsync(string isbn);
 }

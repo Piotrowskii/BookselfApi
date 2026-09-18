@@ -1,3 +1,5 @@
+using Bookself.Entities.Enums;
+
 namespace Bookself.DTOs;
 
 public class IsbnBookDetailsDto
@@ -10,4 +12,8 @@ public class IsbnBookDetailsDto
     public string? Language {get; set;}
     public string? CoverUrl { get; set; }
     public List<String> Authors {get; set;} = [];
+    public List<String> Subjects { get; set; } = [];
+    public BookSource? Source { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public DateTime? CoverLastCheckedAt { get; set; }
 }

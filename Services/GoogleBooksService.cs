@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bookself.DTOs;
 using Bookself.Services.Interfaces;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Services;
 
@@ -12,6 +13,7 @@ public class GoogleBooksService : IBookProvider
 
     public bool IsFallback => true;
     public int Priority => 99;
+    public BookSource Source => BookSource.Unknown;
 
     public GoogleBooksService(HttpClient httpClient, IConfiguration config, ILogger<GoogleBooksService> logger)
     {

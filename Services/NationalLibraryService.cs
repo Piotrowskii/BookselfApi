@@ -4,6 +4,7 @@ using Bookself.Services.Interfaces;
 using Bookself.DTOs;
 using Bookself.Helpers;
 using Bookself.Services.Interfaces;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Services;
 
@@ -11,6 +12,7 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
 {
     public bool IsFallback => false;
     public int Priority => 1;
+    public BookSource Source => BookSource.PolishNationalLibrary;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {

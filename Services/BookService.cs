@@ -15,7 +15,16 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly IEnumerable<IBookProvider> _bookProviders = bookProviders;
 
-    public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
+    public async Task<IsbnBookDetailsDto?> GetBookByIsbnLocalAsync(string isbn)
+    {
+        isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
+        if (string.IsNullOrEmpty(isbn)) return null;
+        
+        var cachedBook = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(isbn);
+        return cachedBook?.ToDto();
+    }
+
+    public async Task<IsbnBookDetailsDto?> GetBookByIsbnExternalAsync(string isbn)
     {
         isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
 
@@ -36,51 +45,47 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         if (string.IsNullOrWhiteSpace(finalBook.CoverUrl))
         {
             finalBook.CoverUrl = await FetchCoverFromFallbackAsync(isbn);
+            finalBook.CoverLastCheckedAt = DateTime.UtcNow;
         }
 
         return await SaveAndCacheBookAsync(finalBook);
     }
 
-    public async Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title)
+    public async Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleLocalAsync(string title)
     {
-        var primaryProviders = _bookProviders
-            .Where(p => !p.IsFallback)
-            .ToList();
+        var books = await _unitOfWork.IsbnBookRepository.SearchByTitleLocalAsync(title);
+        return books.Select(b => b.ToDto());
+    }
 
-        var searchTasks = primaryProviders.Select(async provider =>
-        {
-            try
-            {
-                return await provider.SearchIsbnsByTitleAsync(title);
-            }
-            catch (HttpRequestException)
-            {
-                return Enumerable.Empty<string>();
-            }
-        });
+    public async Task<string?> FetchCoverAsync(string isbn)
+    {
+        isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
+        if (string.IsNullOrEmpty(isbn)) return null;
         
-        var searchResults = await Task.WhenAll(searchTasks);
+        var book = await _unitOfWork.IsbnBookRepository.GetByIsbnAsync(isbn);
 
-        var uniqueIsbns = searchResults
-            .SelectMany(r => r)
-            .Where(isbn => !string.IsNullOrWhiteSpace(isbn))
-            .Select(IsbnConverter.NormalizeAndConvertToIsbn13)
-            .Distinct()
-            .Take(10)
-            .ToList();
-        
-        var fullBooks = new List<IsbnBookDetailsDto>();
-
-        foreach (var isbn in uniqueIsbns)
+        if (book == null || !string.IsNullOrWhiteSpace(book.CoverUrl))
         {
-            var book = await GetBookByIsbnAsync(isbn);
-            if (book != null)
-            {
-                fullBooks.Add(book);
-            }
+            return null;
+        }
+
+        if (book.CoverLastCheckedAt.HasValue && (DateTime.UtcNow - book.CoverLastCheckedAt.Value).TotalDays < 30)
+        {
+            return null;
         }
         
-        return fullBooks;
+        var coverUrl = await FetchCoverFromFallbackAsync(isbn);
+        
+        book.CoverLastCheckedAt = DateTime.UtcNow;
+        book.UpdatedAt = DateTime.UtcNow;
+
+        if (!string.IsNullOrWhiteSpace(coverUrl))
+        {
+            book.CoverUrl = coverUrl;
+        }
+
+        await _unitOfWork.Complete();
+        return coverUrl;
     }
 
     private async Task<IsbnBookDetailsDto?> FetchBookAsync(string isbn)
@@ -159,7 +164,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             YearPublished = fetchedBook.YearPublished,
             Language = fetchedBook.Language,
             CoverUrl = fetchedBook.CoverUrl,
-            Authors = fetchedBook.Authors ?? []
+            Authors = fetchedBook.Authors ?? [],
         };
     }
 
@@ -204,6 +209,8 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             Language = finalBook.Language,
             CoverUrl = finalBook.CoverUrl,
             Authors = finalBook.Authors,
+            Subjects =  finalBook.Subjects,
+            Source = finalBook.Source == Entities.Enums.BookSource.Unknown ? Entities.Enums.BookSource.OpenLibrary : finalBook.Source,
         };
         
         _unitOfWork.IsbnBookRepository.Add(newBook);

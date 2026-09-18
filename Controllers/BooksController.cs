@@ -14,6 +14,17 @@ public class BooksController : BaseApiController
         _bookService = bookService;
     }
 
+    [HttpGet("search/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbnLocal(string isbn)
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+
+        var book = await _bookService.GetBookByIsbnLocalAsync(isbn);
+        if (book == null) return NotFound($"No local book found with ISBN: {isbn}");
+        
+        return Ok(book);
+    }
+
     /// <summary>
     /// Searches for a book by its ISBN.
     /// </summary>
@@ -32,15 +43,15 @@ public class BooksController : BaseApiController
     /// </list>
     /// </returns> 
     [EnableRateLimiting("GuestRateLimit")]
-    [HttpGet("search/{isbn}")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbn(string isbn)
+    [HttpGet("external/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbnExternal(string isbn)
     {
         if (string.IsNullOrWhiteSpace(isbn))
         {
             return BadRequest("ISBN cannot be empty.");
         }
         
-        var book = await _bookService.GetBookByIsbnAsync(isbn);
+        var book = await _bookService.GetBookByIsbnExternalAsync(isbn);
 
         if (book == null)
         {
@@ -48,6 +59,19 @@ public class BooksController : BaseApiController
         }
         
         return Ok(book);
+    }
+    
+    [EnableRateLimiting("GuestRateLimit")]
+
+    [HttpGet("{isbn}/cover")]
+    public async Task<ActionResult<string>> FetchMissingCover(string isbn)
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+        
+        var coverUrl = await _bookService.FetchCoverAsync(isbn);
+        if (coverUrl == null) return NoContent();
+
+        return Ok(new { CoverUrl = coverUrl });
     }
 
     /// <summary>
@@ -76,7 +100,7 @@ public class BooksController : BaseApiController
         {
             return BadRequest("Title cannot be empty.");
         }
-        var books = await _bookService.SearchBooksByTitleAsync(title);
+        var books = await _bookService.SearchBooksByTitleLocalAsync(title);
         return Ok(books);
     }
 }
