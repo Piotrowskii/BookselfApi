@@ -42,4 +42,14 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
             .Include(x => x.Photo)
             .SingleOrDefaultAsync(x => x.Id == id);
     }
+
+    public void AddPhoto(Photo photo)
+    {
+        context.Add(photo);
+    }
+
+    public void RemovePhoto(Photo photo)
+    {
+        context.Remove(photo);
+    }
 }

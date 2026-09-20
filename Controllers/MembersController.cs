@@ -9,6 +9,7 @@ using Bookself.DTOs;
 using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Bookself.Data.Repositories;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bookself.Controllers
 {
@@ -138,11 +139,19 @@ namespace Bookself.Controllers
 
         [HttpPost("photo")]
         [Consumes("multipart/form-data")]
+        [EnableRateLimiting("HeavySearchRateLimit")]
         public async Task<ActionResult<MemberDto>> UpdateProfilePhoto([FromForm] PhotoUploadDto request)
         {
             var file = request.File;
 
             if (file == null || file.Length == 0) return BadRequest("No photo uploaded.");
+
+            if (file.Length > 5 * 1024 * 1024)
+                return BadRequest("File size cannot exceed 5 MB.");
+
+            var allowedContentTypes = new[] { "image/jpeg", "image/png", "image/webp" };
+            if (!allowedContentTypes.Contains(file.ContentType))
+                return BadRequest("Invalid file type. Only JPEG, PNG, and WEBP are allowed.");
 
             var member = await unitOfWork.MemberRepository.GetMemberForPhotoUpdate(User.GetMemberId());
             if (member == null) return NotFound("User not found.");
@@ -150,9 +159,12 @@ namespace Bookself.Controllers
             var uploadResult = await photoService.AddPhotoAsync(file);
             if (uploadResult.Error != null) return BadRequest(uploadResult.Error.Message);
 
-            if (member.Photo != null && member.Photo.PublicId != null)
+            string? oldPhotoPublicId = null;
+
+            if (member.Photo != null)
             {
-                await photoService.DeletePhotoAsync(member.Photo.PublicId);
+                oldPhotoPublicId = member.Photo.PublicId;
+                unitOfWork.MemberRepository.RemovePhoto(member.Photo);
             }
 
             var newPhoto = new Photo
@@ -162,12 +174,18 @@ namespace Bookself.Controllers
                 MemberId = member.Id
             };
 
+            unitOfWork.MemberRepository.AddPhoto(newPhoto);
             member.Photo = newPhoto;
             member.ImageUrl = newPhoto.Url;
 
             if (await unitOfWork.Complete())
             {
-                return CreatedAtAction(nameof(GetMember), new { id = member.Id }, member.ToDto());
+                if (oldPhotoPublicId != null)
+                {
+                    await photoService.DeletePhotoAsync(oldPhotoPublicId);
+                }
+
+                return Ok(member.ToDto());
             }
 
             return BadRequest("Problem saving photo.");
@@ -184,13 +202,19 @@ namespace Bookself.Controllers
                 return BadRequest("No photo to delete.");
             }
 
-            var deleteResult = await photoService.DeletePhotoAsync(member.Photo.PublicId);
-            if (deleteResult.Error != null) return BadRequest(deleteResult.Error.Message);
+            var oldPhotoPublicId = member.Photo.PublicId;
 
+            unitOfWork.MemberRepository.RemovePhoto(member.Photo);
             member.Photo = null;
             member.ImageUrl = null;
 
-            if (await unitOfWork.Complete()) return Ok(member.ToDto());
+            if (await unitOfWork.Complete())
+            {
+                var deleteResult = await photoService.DeletePhotoAsync(oldPhotoPublicId);
+                if (deleteResult.Error != null) return BadRequest(deleteResult.Error.Message);
+
+                return Ok(member.ToDto());
+            }
 
             return BadRequest("Problem deleting photo from the database.");
         }
