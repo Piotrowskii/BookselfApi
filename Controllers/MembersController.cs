@@ -41,19 +41,19 @@ namespace Bookself.Controllers
             var memberId = User.GetMemberId();
             var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
-            
-            member.DisplayName = string.IsNullOrWhiteSpace(memberUpdateDto.DisplayName) 
-                ? member.DisplayName 
+
+            member.DisplayName = string.IsNullOrWhiteSpace(memberUpdateDto.DisplayName)
+                ? member.DisplayName
                 : memberUpdateDto.DisplayName.Trim();
-            
-            member.Description = string.IsNullOrWhiteSpace(memberUpdateDto.Description) 
-                ? null 
+
+            member.Description = string.IsNullOrWhiteSpace(memberUpdateDto.Description)
+                ? null
                 : memberUpdateDto.Description.Trim();
-        
-            member.CountryCode = string.IsNullOrWhiteSpace(memberUpdateDto.CountryCode) 
-                ? null 
+
+            member.CountryCode = string.IsNullOrWhiteSpace(memberUpdateDto.CountryCode)
+                ? null
                 : memberUpdateDto.CountryCode.Trim().ToUpper();
-            
+
             if (await unitOfWork.Complete()) return Ok(member.ToDto());
             return BadRequest("Failed to update member");
         }
@@ -141,25 +141,11 @@ namespace Bookself.Controllers
         public async Task<ActionResult<MemberDto>> UpdateProfilePhoto([FromForm] PhotoUploadDto request)
         {
             var file = request.File;
-            var member = await unitOfWork.MemberRepository.GetMemberForUpdate(User.GetMemberId());
 
-            if (member == null) return NotFound("Nie znaleziono użytkownika.");
+            if (file == null || file.Length == 0) return BadRequest("No photo uploaded.");
 
-            if (file == null)
-            {
-                if (member.Photo != null && member.Photo.PublicId != null)
-                {
-                    var deleteResult = await photoService.DeletePhotoAsync(member.Photo.PublicId);
-                    if (deleteResult.Error != null) return BadRequest(deleteResult.Error.Message);
-
-                    member.Photo = null;
-                }
-
-                member.ImageUrl = null;
-                if (await unitOfWork.Complete()) return Ok(member.ToDto());
-
-                return BadRequest("Brak zdjęcia do usunięcia lub problem z zapisem.");
-            }
+            var member = await unitOfWork.MemberRepository.GetMemberForPhotoUpdate(User.GetMemberId());
+            if (member == null) return NotFound("User not found.");
 
             var uploadResult = await photoService.AddPhotoAsync(file);
             if (uploadResult.Error != null) return BadRequest(uploadResult.Error.Message);
@@ -184,7 +170,29 @@ namespace Bookself.Controllers
                 return CreatedAtAction(nameof(GetMember), new { id = member.Id }, member.ToDto());
             }
 
-            return BadRequest("Problem z zapisaniem zdjęcia.");
+            return BadRequest("Problem saving photo.");
+        }
+
+        [HttpDelete("photo")]
+        public async Task<ActionResult<MemberDto>> DeleteProfilePhoto()
+        {
+            var member = await unitOfWork.MemberRepository.GetMemberForPhotoUpdate(User.GetMemberId());
+            if (member == null) return NotFound("User not found.");
+
+            if (member.Photo == null || member.Photo.PublicId == null)
+            {
+                return BadRequest("No photo to delete.");
+            }
+
+            var deleteResult = await photoService.DeletePhotoAsync(member.Photo.PublicId);
+            if (deleteResult.Error != null) return BadRequest(deleteResult.Error.Message);
+
+            member.Photo = null;
+            member.ImageUrl = null;
+
+            if (await unitOfWork.Complete()) return Ok(member.ToDto());
+
+            return BadRequest("Problem deleting photo from the database.");
         }
     }
 }

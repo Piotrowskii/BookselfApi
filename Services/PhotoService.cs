@@ -27,14 +27,21 @@ public class PhotoService : IPhotoService
 
         if (file.Length > 0)
         {
-            using var stream = file.OpenReadStream();
-            var uploadParams = new ImageUploadParams
+            try
             {
-                File = new FileDescription(file.FileName, stream),
-                Transformation = new Transformation().Height(500).Width(500).Crop("fill").Gravity("face"),
-                Folder = "bookself-app"
-            };
-            uploadResult = await _cloudinary.UploadAsync(uploadParams);
+                using var stream = file.OpenReadStream();
+                var uploadParams = new ImageUploadParams
+                {
+                    File = new FileDescription(file.FileName, stream),
+                    Transformation = new Transformation().Height(500).Width(500).Crop("fill").Gravity("face"),
+                    Folder = "bookself-app"
+                };
+                uploadResult = await _cloudinary.UploadAsync(uploadParams);
+            }
+            catch (Exception)
+            {
+                uploadResult.Error = new Error { Message = "Cloudinary service is currently unavailable. Please try again later." };
+            }
         }
 
         return uploadResult;
@@ -42,7 +49,14 @@ public class PhotoService : IPhotoService
 
     public async Task<DeletionResult> DeletePhotoAsync(string publicId)
     {
-        var deleteParams = new DeletionParams(publicId);
-        return await _cloudinary.DestroyAsync(deleteParams);
+        try
+        {
+            var deleteParams = new DeletionParams(publicId);
+            return await _cloudinary.DestroyAsync(deleteParams);
+        }
+        catch (Exception)
+        {
+            return new DeletionResult { Error = new Error { Message = "Cloudinary service is currently unavailable. Please try again later." } };
+        }
     }
 }
