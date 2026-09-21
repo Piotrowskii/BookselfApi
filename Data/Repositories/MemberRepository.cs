@@ -43,13 +43,30 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
             .SingleOrDefaultAsync(x => x.Id == id);
     }
 
-    public void AddPhoto(Photo photo)
+    public Photo AddPhoto(Member member, string url, string publicId)
     {
-        context.Add(photo);
+        var photo = new Photo
+        {
+            Url = url,
+            PublicId = publicId,
+            MemberId = member.Id
+        };
+
+        context.Photos.Add(photo);
+        member.Photo = photo;
+        member.ImageUrl = url;
+
+        return photo;
     }
 
-    public void RemovePhoto(Photo photo)
+    public void RemovePhoto(Member member)
     {
-        context.Remove(photo);
+        if (member.Photo != null)
+        {
+            context.Photos.Remove(member.Photo);
+        }
+        
+        member.Photo = null;
+        member.ImageUrl = null;
     }
 }

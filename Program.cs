@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Bookself.Data;
@@ -130,6 +131,19 @@ builder.Services.AddRateLimiter(options =>
 
         var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown-ip";
         return RateLimitPartition.GetFixedWindowLimiter(clientIp + "_heavy", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        });
+    });
+    
+    options.AddPolicy("PhotoUploadRateLimit", context =>
+    {
+        var key = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? context.Connection.RemoteIpAddress?.ToString() ?? "anon";
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 5,
             Window = TimeSpan.FromMinutes(1),

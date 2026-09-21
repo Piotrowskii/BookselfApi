@@ -10,6 +10,6 @@ public interface IMemberRepository
     Task<bool> DisplayNameExistsAsync(string displayName);
     Task<Member?> GetMemberForPhotoUpdate(string id);
     void Update(Member member);
-    void AddPhoto(Photo photo);
-    void RemovePhoto(Photo photo);
+    Photo AddPhoto(Member member, string url, string publicId);
+    void RemovePhoto(Member member);
 }

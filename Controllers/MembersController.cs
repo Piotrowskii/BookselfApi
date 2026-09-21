@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Bookself.Controllers
 {
     [Authorize]
-    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService) : BaseApiController
+    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger) : BaseApiController
     {
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
@@ -139,7 +139,7 @@ namespace Bookself.Controllers
 
         [HttpPost("photo")]
         [Consumes("multipart/form-data")]
-        [EnableRateLimiting("HeavySearchRateLimit")]
+        [EnableRateLimiting("PhotoUploadRateLimit")]
         public async Task<ActionResult<MemberDto>> UpdateProfilePhoto([FromForm] PhotoUploadDto request)
         {
             var file = request.File;
@@ -159,36 +159,30 @@ namespace Bookself.Controllers
             var uploadResult = await photoService.AddPhotoAsync(file);
             if (uploadResult.Error != null) return BadRequest(uploadResult.Error.Message);
 
-            string? oldPhotoPublicId = null;
+            var oldPublicId = member.Photo?.PublicId;
+            
+            unitOfWork.MemberRepository.RemovePhoto(member);
+            unitOfWork.MemberRepository.AddPhoto(member, uploadResult.SecureUrl.AbsoluteUri, uploadResult.PublicId);
 
-            if (member.Photo != null)
+            try
             {
-                oldPhotoPublicId = member.Photo.PublicId;
-                unitOfWork.MemberRepository.RemovePhoto(member.Photo);
+                await unitOfWork.Complete();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to save photo for member {MemberId}", member.Id);
+                await photoService.DeletePhotoAsync(uploadResult.PublicId);
+                throw;
             }
 
-            var newPhoto = new Photo
+            if (oldPublicId != null)
             {
-                Url = uploadResult.SecureUrl.AbsoluteUri,
-                PublicId = uploadResult.PublicId,
-                MemberId = member.Id
-            };
-
-            unitOfWork.MemberRepository.AddPhoto(newPhoto);
-            member.Photo = newPhoto;
-            member.ImageUrl = newPhoto.Url;
-
-            if (await unitOfWork.Complete())
-            {
-                if (oldPhotoPublicId != null)
-                {
-                    await photoService.DeletePhotoAsync(oldPhotoPublicId);
-                }
-
-                return Ok(member.ToDto());
+                var deleteResult = await photoService.DeletePhotoAsync(oldPublicId);
+                if (deleteResult.Error != null)
+                    logger.LogWarning("Could not delete old photo {PublicId}: {Message}", oldPublicId, deleteResult.Error.Message);
             }
-
-            return BadRequest("Problem saving photo.");
+            
+            return Ok(member.ToDto());
         }
 
         [HttpDelete("photo")]
@@ -202,21 +196,19 @@ namespace Bookself.Controllers
                 return BadRequest("No photo to delete.");
             }
 
-            var oldPhotoPublicId = member.Photo.PublicId;
+            var publicId = member.Photo.PublicId;
 
-            unitOfWork.MemberRepository.RemovePhoto(member.Photo);
-            member.Photo = null;
-            member.ImageUrl = null;
+            unitOfWork.MemberRepository.RemovePhoto(member);
+            await unitOfWork.Complete();
 
-            if (await unitOfWork.Complete())
+            if (publicId != null)
             {
-                var deleteResult = await photoService.DeletePhotoAsync(oldPhotoPublicId);
-                if (deleteResult.Error != null) return BadRequest(deleteResult.Error.Message);
-
-                return Ok(member.ToDto());
+                var deleteResult = await photoService.DeletePhotoAsync(publicId);
+                if (deleteResult.Error != null)
+                    logger.LogWarning("Could not delete photo {PublicId}: {Message}", publicId, deleteResult.Error.Message);
             }
-
-            return BadRequest("Problem deleting photo from the database.");
+            
+            return Ok(member.ToDto());
         }
     }
 }
