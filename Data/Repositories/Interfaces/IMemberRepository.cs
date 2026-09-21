@@ -8,5 +8,8 @@ public interface IMemberRepository
     Task<IReadOnlyList<Member>> GetMembersAsync(string displayName, string currentMemberId);
     Task<Member?> GetMemberByIdAsync(string id);
     Task<bool> DisplayNameExistsAsync(string displayName);
+    Task<Member?> GetMemberForPhotoUpdate(string id);
     void Update(Member member);
+    Photo AddPhoto(Member member, string url, string publicId);
+    void RemovePhoto(Member member);
 }

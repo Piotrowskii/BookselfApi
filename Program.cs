@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Bookself.Data;
@@ -14,6 +15,7 @@ using Microsoft.OpenApi;
 using System.Text.Json.Serialization;
 using Bookself.Data.Repositories.Interfaces;
 using Nager.Country;
+using Bookself.Helpers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +51,10 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IBookService, BookService>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+builder.Services.AddScoped<IPhotoService, PhotoService>();
+
+builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
 
 builder.Services.AddIdentityCore<AppUser>(options =>
     {
@@ -132,6 +138,19 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         });
     });
+    
+    options.AddPolicy("PhotoUploadRateLimit", context =>
+    {
+        var key = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? context.Connection.RemoteIpAddress?.ToString() ?? "anon";
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        });
+    });
 });
 
 var app = builder.Build();
@@ -163,7 +182,7 @@ if (app.Environment.IsDevelopment())
             "http://localhost:4200",
             "https://localhost:4200",
             "http://localhost",
-            "https://localhost"));   
+            "https://localhost"));
 }
 
 app.UseAuthentication();
@@ -181,17 +200,17 @@ try
     var userManager = services.GetRequiredService<UserManager<AppUser>>();
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     await context.Database.MigrateAsync();
-    
+
     if (!await roleManager.RoleExistsAsync("Member"))
     {
-        await roleManager.CreateAsync(new IdentityRole { Id = "member-id", Name = "Member", NormalizedName = "MEMBER"});
+        await roleManager.CreateAsync(new IdentityRole { Id = "member-id", Name = "Member", NormalizedName = "MEMBER" });
     }
 
     if (!await roleManager.RoleExistsAsync("Admin"))
     {
-        await roleManager.CreateAsync(new IdentityRole { Id = "admin-id", Name = "Admin", NormalizedName = "ADMIN"});
+        await roleManager.CreateAsync(new IdentityRole { Id = "admin-id", Name = "Admin", NormalizedName = "ADMIN" });
     }
-    
+
     await Seed.SeedDatabaseAsync(context, userManager);
 }
 catch (Exception ex)
