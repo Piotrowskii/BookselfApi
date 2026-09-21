@@ -172,7 +172,7 @@ namespace Bookself.Controllers
             {
                 logger.LogError(ex, "Failed to save photo for member {MemberId}", member.Id);
                 await photoService.DeletePhotoAsync(uploadResult.PublicId);
-                throw;
+                return StatusCode(500, "An error occured while saving the photo to the database.");
             }
 
             if (oldPublicId != null)
