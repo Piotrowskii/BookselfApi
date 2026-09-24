@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     public DbSet<ShelfBook> ShelfBooks { get; set; }
     public DbSet<MemberPreferences> MemberPreferences { get; set; }
     public DbSet<Photo> Photos { get; set; }
+    public DbSet<BookCover> BookCovers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,8 +41,11 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         modelBuilder.Entity<MemberBook>()
             .HasOne(x => x.IsbnBook)
             .WithMany(x => x.MemberBooks)
-            .HasForeignKey(x => x.Isbn)
+            .HasForeignKey(x => x.IsbnBookId)
             .OnDelete(DeleteBehavior.SetNull);
+        
+        modelBuilder.Entity<IsbnBook>()
+            .HasIndex(x => x.Isbn);
 
         // Member <---> AppUser
         modelBuilder.Entity<Member>()

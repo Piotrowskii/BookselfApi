@@ -14,6 +14,18 @@ public class BooksController : BaseApiController
         _bookService = bookService;
     }
 
+    [EnableRateLimiting("GuestRateLimit")]
+    [HttpGet("search/{isbn}/local")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchLocalByIsbn(string isbn, [FromQuery] string lang = "en")
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+
+        var book = await _bookService.GetLocalBookByIsbnAsync(isbn, lang);
+        if (book == null) return NotFound($"No local book found with ISBN: {isbn}");
+        
+        return Ok(book);
+    }
+    
     /// <summary>
     /// Searches for a book by its ISBN.
     /// </summary>
@@ -33,14 +45,14 @@ public class BooksController : BaseApiController
     /// </returns> 
     [EnableRateLimiting("GuestRateLimit")]
     [HttpGet("search/{isbn}")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbn(string isbn)
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchExternalByIsbn(string isbn, [FromQuery] string lang = "en")
     {
         if (string.IsNullOrWhiteSpace(isbn))
         {
             return BadRequest("ISBN cannot be empty.");
         }
         
-        var book = await _bookService.GetBookByIsbnAsync(isbn);
+        var book = await _bookService.FetchExternalBookByIsbnAsync(isbn, lang);
 
         if (book == null)
         {
@@ -78,5 +90,17 @@ public class BooksController : BaseApiController
         }
         var books = await _bookService.SearchBooksByTitleAsync(title);
         return Ok(books);
+    }
+
+    [EnableRateLimiting("GuestRateLimit")]
+    [HttpGet("search/{isbn}/cover")]
+    public async Task<ActionResult<object>> SearchCover(string isbn, [FromQuery] string lang = "en")
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+        
+        var coverUrl = await _bookService.SearchCoverAsync(isbn, lang);
+        if (coverUrl == null) return NotFound("Cover not found or less than 30 days have passed since the last check.");
+        
+        return Ok(new { CoverUrl = coverUrl });
     }
 }
