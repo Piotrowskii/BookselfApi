@@ -8,6 +8,7 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
 {
 private IMemberRepository? _memberRepository;
     private IIsbnBookRepository? _isbnBookRepository;
+    private IBookCoverRepository? _bookCoverRepository;
     private IFriendRepository? _friendRepository;
     private IBookshelfRepository? _bookshelfRepository;
     private IShelfRepository? _shelfRepository;
@@ -17,6 +18,7 @@ private IMemberRepository? _memberRepository;
 
     public IMemberRepository MemberRepository => _memberRepository ??= new MemberRepository(context);
     public IIsbnBookRepository IsbnBookRepository => _isbnBookRepository ??= new IsbnBookRepository(context);
+    public IBookCoverRepository BookCoverRepository => _bookCoverRepository ??= new BookCoverRepository(context);
     public IFriendRepository FriendRepository => _friendRepository ??= new FriendRepository(context);
     public IBookshelfRepository BookshelfRepository => _bookshelfRepository ??= new BookshelfRepository(context);
     public IShelfRepository ShelfRepository => _shelfRepository ??= new ShelfRepository(context);

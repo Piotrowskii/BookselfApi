@@ -46,6 +46,22 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         
         modelBuilder.Entity<IsbnBook>()
             .HasIndex(x => x.Isbn);
+        
+        modelBuilder.Entity<IsbnBook>()
+            .PrimitiveCollection(x => x.Sources)
+            .ElementType()
+            .HasConversion<string>();
+        
+        // IsbnBook <---> BookCover
+        modelBuilder.Entity<BookCover>()
+            .HasOne(x => x.IsbnBook)
+            .WithMany(x => x.Covers)
+            .HasForeignKey(x => x.IsbnBookId)
+            .OnDelete(DeleteBehavior.Cascade);
+        
+        modelBuilder.Entity<BookCover>()
+            .Property(x => x.Source)
+            .HasConversion<string>();
 
         // Member <---> AppUser
         modelBuilder.Entity<Member>()

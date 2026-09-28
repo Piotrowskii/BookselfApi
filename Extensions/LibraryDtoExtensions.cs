@@ -44,7 +44,7 @@ public static class LibraryDtoExtensions
             Authors = memberBook.Authors,
             BookStatus = memberBook.BookStatus,
             Isbn = memberBook.Isbn,
-            CoverUrl = memberBook.IsbnBook?.CoverUrl,
+            CoverUrl = memberBook.IsbnBook?.GetBestCoverUrl(),
         };
     }
 }

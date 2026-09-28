@@ -2,6 +2,7 @@ using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
 using Bookself.Entities.Enums;
+using Bookself.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bookself.Data.Repositories;
@@ -33,6 +34,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
     {
         return await context.MemberBooks
             .Include(mb => mb.IsbnBook)
+                .ThenInclude(ib => ib!.Covers)
             .Where(mb => mb.MemberId == userId && mb.RowVersion > lastRowVersion)
             .ToListAsync();
     }
@@ -53,6 +55,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
 
         var baseQuery = context.MemberBooks
             .Include(mb => mb.IsbnBook)
+                .ThenInclude(ib => ib!.Covers)
             .Where(mb => mb.MemberId == userId && mb.DeletedAt == null);
 
         var totalBooksCount = await baseQuery.CountAsync();
@@ -127,7 +130,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             Id = mb.Id,
             Title = mb.Title,
             Authors = mb.Authors,
-            CoverUrl = mb.IsbnBook != null ? mb.IsbnBook.CoverUrl : null,
+            CoverUrl = mb.IsbnBook?.GetBestCoverUrl(),
             AddedAt = mb.AddedAt,
             UpdatedAt = mb.UpdatedAt,
         };

@@ -15,9 +15,10 @@ public class IsbnBook
     public DateTime? CoverLastCheckedAt { get; set; }
     public List<String> Authors { get; set; } = [];
     public List<string> Subjects { get; set; } = [];
-    public BookSource? Source { get; set; }
+    public required List<BookSource> Sources { get; set; } = [];
 
     //nav
     public List<MemberBook> MemberBooks { get; set; } = [];
+    public List<BookCover> Covers { get; set; } = [];
 }
 

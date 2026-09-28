@@ -15,12 +15,12 @@ public class BooksController : BaseApiController
     }
 
     [EnableRateLimiting("GuestRateLimit")]
-    [HttpGet("search/{isbn}/local")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchLocalByIsbn(string isbn, [FromQuery] string lang = "en")
+    [HttpGet("local/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchLocalByIsbn(string isbn)
     {
         if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
 
-        var book = await _bookService.GetLocalBookByIsbnAsync(isbn, lang);
+        var book = await _bookService.GetLocalBookByIsbnAsync(isbn);
         if (book == null) return NotFound($"No local book found with ISBN: {isbn}");
         
         return Ok(book);
@@ -44,15 +44,15 @@ public class BooksController : BaseApiController
     /// </list>
     /// </returns> 
     [EnableRateLimiting("GuestRateLimit")]
-    [HttpGet("search/{isbn}")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchExternalByIsbn(string isbn, [FromQuery] string lang = "en")
+    [HttpGet("external/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchExternalByIsbn(string isbn)
     {
         if (string.IsNullOrWhiteSpace(isbn))
         {
             return BadRequest("ISBN cannot be empty.");
         }
         
-        var book = await _bookService.FetchExternalBookByIsbnAsync(isbn, lang);
+        var book = await _bookService.GetExternalBookByIsbnAsync(isbn);
 
         if (book == null)
         {
@@ -62,11 +62,26 @@ public class BooksController : BaseApiController
         return Ok(book);
     }
 
+    [EnableRateLimiting("GuestRateLimit")]
+    [HttpGet("{isbn}/cover")]
+    public async Task<ActionResult<string?>> SearchMissingCover(string isbn)
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+        
+        var localBook = await _bookService.GetLocalBookByIsbnAsync(isbn);
+        if (localBook == null) return NotFound($"No local book found with isbn: {isbn}");
+        
+        var coverUrl = await _bookService.FindMissingCoverAsync(isbn);
+        
+        return Ok(coverUrl);
+    }
+
     /// <summary>
     /// Searches for a book by given title.
     /// </summary>
     /// <param name="title">A string with a query which will be sent to third party APIs to retrieve matching books.</param>
     /// <remarks>
+    /// THIS SUMMARY IS OUTDATED!!
     /// Sends a request to Polish National Library and Open Library APIs with the given title and gets back a list of ISBNs.
     /// It then goes one by one through said list, sending an ISBN search request to all provider APIs to get detailed information about each book.
     /// Information from multiple providers for the same ISBN is merged into a single result.
@@ -90,17 +105,5 @@ public class BooksController : BaseApiController
         }
         var books = await _bookService.SearchBooksByTitleAsync(title);
         return Ok(books);
-    }
-
-    [EnableRateLimiting("GuestRateLimit")]
-    [HttpGet("search/{isbn}/cover")]
-    public async Task<ActionResult<object>> SearchCover(string isbn, [FromQuery] string lang = "en")
-    {
-        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
-        
-        var coverUrl = await _bookService.SearchCoverAsync(isbn, lang);
-        if (coverUrl == null) return NotFound("Cover not found or less than 30 days have passed since the last check.");
-        
-        return Ok(new { CoverUrl = coverUrl });
     }
 }
