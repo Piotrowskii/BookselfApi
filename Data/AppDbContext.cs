@@ -133,10 +133,6 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
             .HasIndex(m => m.DisplayName)
             .HasDatabaseName("IX_Members_DisplayName_Lower");
 
-        modelBuilder.Entity<IsbnBook>()
-            .Property(x => x.Source)
-            .HasConversion<string>();
-
         // Member <---> Photo
         modelBuilder.Entity<Member>()
             .HasOne(m => m.Photo)

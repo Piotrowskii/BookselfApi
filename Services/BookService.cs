@@ -139,7 +139,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             try
             {
                 var fetchedBook = await provider.GetBookByIsbnAsync(isbn);
-                return (Provider: provider, Book: (IsbnBookDetailsDto?)null);
+                return (Provider: provider, Book: fetchedBook);
             }
             catch (HttpRequestException)
             {
@@ -162,7 +162,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             }
             else
             {
-                MergeBookInfo(result.Book, finalBook);
+                MergeBookInfo(finalBook, result.Book);
             }
         }
 
@@ -243,7 +243,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             finalBook.Authors = fetchedBook.Authors ?? [];
     }
 
-    private async Task<IsbnBookDetailsDto?> SaveAndCacheBookAsync(IsbnBookDetailsDto finalBook, List<BookSource> sources, List<BookCover> covers)
+    private async Task<IsbnBook?> SaveAndCacheBookAsync(IsbnBookDetailsDto finalBook, List<BookSource> sources, List<BookCover> covers)
     {
         var newBook = new IsbnBook
         {
@@ -282,7 +282,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         }
 
         newBook.Covers = covers;
-        return newBook.ToDto();
+        return newBook;
     }
 
     private static IsbnBook? PickPreferredVariant(List<IsbnBook> variants, BookSourceLanguage? preferredLanguage)
