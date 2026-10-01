@@ -11,8 +11,24 @@ public class IsbnBookRepository(AppDbContext context) : IIsbnBookRepository
     public async Task<List<IsbnBook>> GetVariantsByIsbnAsync(string isbn)
     {
         return await context.IsbnBooks
-            .Include(b => b.Covers)
             .Where(b => b.Isbn == isbn)
+            .ToListAsync();
+    }
+
+    public async Task<IsbnBook?> GetVariantAsync(string isbn, BookSource source)
+    {
+        return await context.IsbnBooks
+            .FirstOrDefaultAsync(b => b.Isbn == isbn && b.Source == source);
+    }
+
+    public async Task<List<IsbnBook>> GetVariantsByIsbnAsync(IEnumerable<string> isbns)
+    {
+        var list = isbns.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct().ToList();
+        if (list.Count == 0) return [];
+        
+        return await context.IsbnBooks
+            .AsNoTracking()
+            .Where(b => list.Contains(b.Isbn))
             .ToListAsync();
     }
 
@@ -22,30 +38,18 @@ public class IsbnBookRepository(AppDbContext context) : IIsbnBookRepository
         
         var searchedTitle = title.Trim().ToLower();
 
-        return await context.IsbnBooks
-            .Include(b => b.Covers)
+        var isbns = await context.IsbnBooks
             .Where(b => b.Title.ToLower().Contains(searchedTitle))
-            .OrderBy(b => b.Title)
+            .Select(b => b.Isbn)
+            .Distinct()
+            .OrderBy(i => i)
             .Take(limit)
             .ToListAsync();
-    }
-
-    public async Task<Dictionary<string, Guid>> GetPreferredVariantIdsAsync(IEnumerable<string> isbns)
-    {
-        var isbnList = isbns.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct().ToList();
-        if (isbnList.Count == 0) return new Dictionary<string, Guid>();
         
-        var candidates = await context.IsbnBooks
-            .Where(b => isbnList.Contains(b.Isbn))
-            .Select(b => new { b.Isbn, b.Id, b.Sources })
+        return await context.IsbnBooks
+            .AsNoTracking()
+            .Where(b => isbns.Contains(b.Isbn))
             .ToListAsync();
-
-        return candidates
-            .GroupBy(b => b.Isbn)
-            .ToDictionary(
-                g => g.Key,
-                g => (g.FirstOrDefault(x => x.Sources.Any(s => s.GetLanguage() == BookSourceLanguage.Polish)) ??
-                      g.First()).Id);
     }
 
     public void Add(IsbnBook book)

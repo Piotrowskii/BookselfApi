@@ -4,7 +4,6 @@ public interface IUnitOfWork
 {
     IMemberRepository MemberRepository { get; }
     IIsbnBookRepository IsbnBookRepository { get; }
-    IBookCoverRepository BookCoverRepository { get; }
     IFriendRepository FriendRepository { get; }
     IBookshelfRepository BookshelfRepository { get; }
     IShelfRepository ShelfRepository { get; }

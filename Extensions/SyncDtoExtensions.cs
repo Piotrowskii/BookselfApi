@@ -5,7 +5,7 @@ namespace Bookself.Extensions;
 
 public static class SyncDtoExtensions
 {
-    public static MemberBookSyncDto ToSyncDto(this MemberBook mb)
+    public static MemberBookSyncDto ToSyncDto(this MemberBook mb, IsbnBookDetailsDto? isbnBook = null)
     {
         return new MemberBookSyncDto
         {
@@ -19,7 +19,7 @@ public static class SyncDtoExtensions
             AddedAt = mb.AddedAt,
             Isbn = mb.Isbn,
             MemberId = mb.MemberId,
-            IsbnBook = mb.IsbnBook?.ToDto()
+            IsbnBook = isbnBook
         };
     }
 

@@ -33,8 +33,6 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
     public async Task<List<MemberBook>> GetUpdatedMemberBooksAsync(string userId, long lastRowVersion)
     {
         return await context.MemberBooks
-            .Include(mb => mb.IsbnBook)
-                .ThenInclude(ib => ib!.Covers)
             .Where(mb => mb.MemberId == userId && mb.RowVersion > lastRowVersion)
             .ToListAsync();
     }
@@ -54,8 +52,6 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
         if (member == null) return null;
 
         var baseQuery = context.MemberBooks
-            .Include(mb => mb.IsbnBook)
-                .ThenInclude(ib => ib!.Covers)
             .Where(mb => mb.MemberId == userId && mb.DeletedAt == null);
 
         var totalBooksCount = await baseQuery.CountAsync();
@@ -123,16 +119,13 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
         };
     }
 
-    private static BookProfileSummaryDto MapToSummary(MemberBook mb)
+    private static BookProfileSummaryDto MapToSummary(MemberBook mb) => new()
     {
-        return new BookProfileSummaryDto()
-        {
-            Id = mb.Id,
-            Title = mb.Title,
-            Authors = mb.Authors,
-            CoverUrl = mb.IsbnBook?.GetBestCoverUrl(),
-            AddedAt = mb.AddedAt,
-            UpdatedAt = mb.UpdatedAt,
-        };
-    }
+        Id = mb.Id,
+        Isbn = mb.Isbn,
+        Title = mb.Title,
+        Authors = mb.Authors,
+        AddedAt = mb.AddedAt,
+        UpdatedAt = mb.UpdatedAt,
+    };
 }

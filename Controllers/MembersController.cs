@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Bookself.Controllers
 {
     [Authorize]
-    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger) : BaseApiController
+    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger, IBookService bookService) : BaseApiController
     {
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
@@ -60,7 +60,7 @@ namespace Bookself.Controllers
         }
 
         [HttpGet("{id}/library")]
-        public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id)
+        public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id, [FromQuery] BookSourceLanguage? language)
         {
             // TODO: Member preferences are not implemented at the moment - every user can see everyone's library.
 
@@ -68,13 +68,14 @@ namespace Bookself.Controllers
             if (targetMember == null) return NotFound();
 
             var bookshelves = await unitOfWork.BookshelfRepository.GetFullLibraryAsync(id);
+            var books = await bookService.GetMergedBooksByIsbnAsync(bookshelves.GetIsbns(), language);
 
             var dto = new MemberLibraryDto()
             {
                 MemberId = targetMember.Id,
                 DisplayName = targetMember.DisplayName,
                 ImageUrl = targetMember.ImageUrl,
-                Bookshelves = bookshelves.Select(bs => bs.ToLibraryDto()).ToList()
+                Bookshelves = bookshelves.Select(bs => bs.ToLibraryDto(books)).ToList()
             };
 
             return Ok(dto);
@@ -121,7 +122,7 @@ namespace Bookself.Controllers
         }
 
         [HttpGet("{id}/profile")]
-        public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id)
+        public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id, [FromQuery] BookSourceLanguage? language)
         {
             var currentMemberId = User.GetMemberId();
 
@@ -130,6 +131,22 @@ namespace Bookself.Controllers
             if (profileData == null)
             {
                 return NotFound("Member not found");
+            }
+
+            var summaries = new[]
+                {
+                    profileData.RecentlyAddedBooks, profileData.RecentlyRead, profileData.recentlyFavourited,
+                    profileData.CurrentlyReading, profileData.SuperFavourites
+                }
+                .SelectMany(x => x)
+                .ToList();
+
+            var books = await bookService.GetMergedBooksByIsbnAsync(
+                summaries.Where(s => s.Isbn != null).Select(s => s.Isbn!).Distinct(), language);
+
+            foreach (var s in summaries)
+            {
+                if (s.Isbn != null && books.TryGetValue(s.Isbn, out var b)) s.CoverUrl = b.CoverUrl;
             }
 
             profileData.FriendshipStatus = await unitOfWork.FriendRepository.GetFriendConnectionStatusAsync(currentMemberId, id);

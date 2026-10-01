@@ -12,4 +12,13 @@ public static class BookSourceExtensions
         BookSource.GoogleBooks => BookSourceLanguage.English,
         _ => BookSourceLanguage.English
     };
+
+    public static int GetMergePriority(this BookSource source) => source switch
+    {
+        BookSource.PolishNationalLibrary => 1,
+        BookSource.EIsbn => 2,
+        BookSource.OpenLibrary => 3,
+        BookSource.GoogleBooks => 99,
+        _ => 100
+    };
 }

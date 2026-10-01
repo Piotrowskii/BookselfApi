@@ -17,7 +17,6 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     public DbSet<ShelfBook> ShelfBooks { get; set; }
     public DbSet<MemberPreferences> MemberPreferences { get; set; }
     public DbSet<Photo> Photos { get; set; }
-    public DbSet<BookCover> BookCovers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,31 +36,11 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
             }
         }
 
-        // IsbnBook <---> MemberBook
-        modelBuilder.Entity<MemberBook>()
-            .HasOne(x => x.IsbnBook)
-            .WithMany(x => x.MemberBooks)
-            .HasForeignKey(x => x.IsbnBookId)
-            .OnDelete(DeleteBehavior.SetNull);
-        
-        modelBuilder.Entity<IsbnBook>()
-            .HasIndex(x => x.Isbn);
-        
-        modelBuilder.Entity<IsbnBook>()
-            .PrimitiveCollection(x => x.Sources)
-            .ElementType()
-            .HasConversion<string>();
-        
-        // IsbnBook <---> BookCover
-        modelBuilder.Entity<BookCover>()
-            .HasOne(x => x.IsbnBook)
-            .WithMany(x => x.Covers)
-            .HasForeignKey(x => x.IsbnBookId)
-            .OnDelete(DeleteBehavior.Cascade);
-        
-        modelBuilder.Entity<BookCover>()
-            .Property(x => x.Source)
-            .HasConversion<string>();
+        modelBuilder.Entity<IsbnBook>(e =>
+        {
+            e.Property(x => x.Source).HasConversion<string>();
+            e.HasIndex(x => new { x.Isbn, x.Source }).IsUnique();
+        });
 
         // Member <---> AppUser
         modelBuilder.Entity<Member>()

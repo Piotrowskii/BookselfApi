@@ -7,6 +7,6 @@ public interface IBookService
 {
     Task<IsbnBookDetailsDto?> GetLocalBookByIsbnAsync(string isbn, BookSourceLanguage? preferredLanguage = null);
     Task<IsbnBookDetailsDto?> GetExternalBookByIsbnAsync(string isbn, BookSourceLanguage? preferredLanguage = null);
-    Task<string?> FindMissingCoverAsync(string isbn, BookSourceLanguage? preferredLanguage = null);
-    Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title);
+    Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title, BookSourceLanguage? preferredLanguage = null);
+    Task<Dictionary<string, IsbnBookDetailsDto>> GetMergedBooksByIsbnAsync(IEnumerable<string> isbns, BookSourceLanguage? preferredLanguage = null);
 }

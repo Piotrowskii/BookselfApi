@@ -1,5 +1,6 @@
 using Bookself.DTOs;
 using Bookself.Services.Interfaces;
+using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -16,11 +17,11 @@ public class BooksController : BaseApiController
 
     [EnableRateLimiting("GuestRateLimit")]
     [HttpGet("local/{isbn}")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchLocalByIsbn(string isbn)
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchLocalByIsbn(string isbn, [FromQuery] BookSourceLanguage? language)
     {
         if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
 
-        var book = await _bookService.GetLocalBookByIsbnAsync(isbn);
+        var book = await _bookService.GetLocalBookByIsbnAsync(isbn, language);
         if (book == null) return NotFound($"No local book found with ISBN: {isbn}");
         
         return Ok(book);
@@ -45,14 +46,14 @@ public class BooksController : BaseApiController
     /// </returns> 
     [EnableRateLimiting("GuestRateLimit")]
     [HttpGet("external/{isbn}")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchExternalByIsbn(string isbn)
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchExternalByIsbn(string isbn, [FromQuery] BookSourceLanguage? language)
     {
         if (string.IsNullOrWhiteSpace(isbn))
         {
             return BadRequest("ISBN cannot be empty.");
         }
         
-        var book = await _bookService.GetExternalBookByIsbnAsync(isbn);
+        var book = await _bookService.GetExternalBookByIsbnAsync(isbn, language);
 
         if (book == null)
         {
@@ -60,20 +61,6 @@ public class BooksController : BaseApiController
         }
         
         return Ok(book);
-    }
-
-    [EnableRateLimiting("GuestRateLimit")]
-    [HttpGet("{isbn}/cover")]
-    public async Task<ActionResult<string?>> SearchMissingCover(string isbn)
-    {
-        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
-        
-        var localBook = await _bookService.GetLocalBookByIsbnAsync(isbn);
-        if (localBook == null) return NotFound($"No local book found with isbn: {isbn}");
-        
-        var coverUrl = await _bookService.FindMissingCoverAsync(isbn);
-        
-        return Ok(coverUrl);
     }
 
     /// <summary>
@@ -97,13 +84,13 @@ public class BooksController : BaseApiController
     /// </returns>
     [EnableRateLimiting("HeavySearchRateLimit")]
     [HttpGet("search")]
-    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title)
+    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title, [FromQuery] BookSourceLanguage? language)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
             return BadRequest("Title cannot be empty.");
         }
-        var books = await _bookService.SearchBooksByTitleAsync(title);
+        var books = await _bookService.SearchBooksByTitleAsync(title, language);
         return Ok(books);
     }
 }

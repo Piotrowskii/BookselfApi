@@ -42,8 +42,6 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
             .Include(bs => bs.Shelves.Where(s =>s.DeletedAt == null))
                 .ThenInclude(s => s.Books.Where(sb => sb.DeletedAt == null && sb.MemberBook.DeletedAt == null))
                 .ThenInclude(sb => sb.MemberBook)
-                .ThenInclude(mb => mb.IsbnBook)
-                .ThenInclude(ib => ib!.Covers)
             .AsSplitQuery()
             .ToListAsync();
     }
@@ -68,8 +66,6 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
             .Include(bs => bs.Shelves.Where(s =>s.DeletedAt == null))
                 .ThenInclude(s => s.Books.Where(sb => sb.DeletedAt == null && sb.MemberBook.DeletedAt == null))
                 .ThenInclude(sb => sb.MemberBook)
-                .ThenInclude(mb => mb.IsbnBook)
-                .ThenInclude(ib => ib!.Covers)
             .AsSplitQuery()
             .FirstOrDefaultAsync();
     }
