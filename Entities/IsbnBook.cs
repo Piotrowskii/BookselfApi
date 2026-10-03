@@ -16,5 +16,7 @@ public class IsbnBook
     public List<String> Authors { get; set; } = [];
     public List<string> Subjects { get; set; } = [];
     public required BookSource Source { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime LastCheckedAt { get; set; } = DateTime.UtcNow;
 }
 

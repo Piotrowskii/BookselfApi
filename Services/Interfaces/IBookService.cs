@@ -9,4 +9,5 @@ public interface IBookService
     Task<IsbnBookDetailsDto?> GetExternalBookByIsbnAsync(string isbn, BookSourceLanguage? preferredLanguage = null);
     Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByTitleAsync(string title, BookSourceLanguage? preferredLanguage = null);
     Task<Dictionary<string, IsbnBookDetailsDto>> GetMergedBooksByIsbnAsync(IEnumerable<string> isbns, BookSourceLanguage? preferredLanguage = null);
+    Task<IsbnBookDetailsDto?> UpdateBookAsync(string isbn, BookSourceLanguage? preferredLanguage = null);
 }

@@ -113,6 +113,91 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             .ToList();
     }
 
+    private static readonly TimeSpan UdateInterval = TimeSpan.FromDays(30);
+    public async Task<IsbnBookDetailsDto?> UpdateBookAsync(string isbn, BookSourceLanguage? preferredLanguage = null)
+    {
+        isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
+        if (string.IsNullOrEmpty(isbn)) return null;
+        
+        var variants = await unitOfWork.IsbnBookRepository.GetVariantsByIsbnAsync(isbn);
+        var threashold = DateTime.UtcNow -  UdateInterval;
+
+        var due = variants.Where(v => v.LastCheckedAt <= threashold).ToList();
+        if (due.Count == 0) return null;
+        
+        var dueSources = due.Select(v => v.Source).ToHashSet();
+        var providers = bookProviders.Where(p => dueSources.Contains(p.Source)).ToList();
+        
+        var now = DateTime.UtcNow;
+        var changed = false;
+
+        foreach (var (source, dto) in await FetchFromProvidersAsync(providers, isbn))
+        {
+            var variant = due.First(v => v.Source == source);
+
+            if (ApplyChanges(variant, dto))
+            {
+                variant.UpdatedAt = now;
+                changed = true;
+            }
+            
+            variant.LastCheckedAt = now;
+        }
+        
+        if (unitOfWork.HasChanges()) await unitOfWork.Complete();
+        
+        return changed ? IsbnBookMerger.Merge(variants, preferredLanguage) : null;
+    }
+
+    private static bool ApplyChanges(IsbnBook book, IsbnBookDetailsDto dto)
+    {
+        var changed = false;
+
+        if (!string.IsNullOrWhiteSpace(dto.Title) && dto.Title != "Unknown Title" && dto.Title != book.Title)
+        {
+            book.Title = dto.Title; 
+            changed = true;
+        }
+        
+        if (!string.IsNullOrWhiteSpace(dto.Description) && dto.Description != book.Description)
+        {
+            book.Description = dto.Description;
+            changed = true;
+        }
+        
+        if (!string.IsNullOrWhiteSpace(dto.Publisher) && dto.Publisher != book.Publisher)
+        {
+            book.Publisher = dto.Publisher;
+            changed = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Language) && dto.Language != book.Language)
+        {
+            book.Language = dto.Language;
+            changed = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.CoverUrl) && dto.CoverUrl != book.CoverUrl)
+        {
+            book.CoverUrl = dto.CoverUrl;
+            changed = true;
+        }
+
+        if (dto.YearPublished != null && dto.YearPublished != book.YearPublished)
+        {
+            book.YearPublished = dto.YearPublished;
+            changed = true;
+        }
+
+        if (dto.Authors.Count > 0 && !dto.Authors.SequenceEqual(book.Authors))
+        {
+            book.Authors = [..dto.Authors];
+            changed = true;
+        }
+        
+        return changed;
+    }
+
     private async Task<IsbnBook?> SaveVariantAsync(string isbn, BookSource source, IsbnBookDetailsDto dto)
     {
         var book = new IsbnBook

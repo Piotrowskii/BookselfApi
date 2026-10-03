@@ -1,6 +1,7 @@
 using Bookself.DTOs;
 using Bookself.Services.Interfaces;
 using Bookself.Entities.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -92,5 +93,18 @@ public class BooksController : BaseApiController
         }
         var books = await _bookService.SearchBooksByTitleAsync(title, language);
         return Ok(books);
+    }
+
+    [Authorize]
+    [HttpPost("update/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> UpdateByIsbn(string isbn,
+        [FromQuery] BookSourceLanguage? language)
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+        
+        var book = await _bookService.UpdateBookAsync(isbn, language);
+        if (book == null) return NoContent();
+        
+        return Ok(book);
     }
 }

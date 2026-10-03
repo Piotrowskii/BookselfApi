@@ -157,6 +157,9 @@ namespace Bookself.Migrations
                     b.Property<string>("Language")
                         .HasColumnType("text");
 
+                    b.Property<DateTime>("LastCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Publisher")
                         .HasColumnType("text");
 
@@ -171,6 +174,9 @@ namespace Bookself.Migrations
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("YearPublished")
                         .HasColumnType("integer");
