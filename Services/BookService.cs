@@ -113,14 +113,14 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             .ToList();
     }
 
-    private static readonly TimeSpan UdateInterval = TimeSpan.FromDays(30);
+    private static readonly TimeSpan UpdateInterval = TimeSpan.FromDays(7);
     public async Task<IsbnBookDetailsDto?> UpdateBookAsync(string isbn, BookSourceLanguage? preferredLanguage = null)
     {
         isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
         if (string.IsNullOrEmpty(isbn)) return null;
         
         var variants = await unitOfWork.IsbnBookRepository.GetVariantsByIsbnAsync(isbn);
-        var threashold = DateTime.UtcNow -  UdateInterval;
+        var threashold = DateTime.UtcNow -  UpdateInterval;
 
         var due = variants.Where(v => v.LastCheckedAt <= threashold).ToList();
         if (due.Count == 0) return null;

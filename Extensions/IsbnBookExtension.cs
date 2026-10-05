@@ -15,7 +15,8 @@ public static class IsbnBookExtension
         YearPublished = book.YearPublished,
         Language = book.Language,
         CoverUrl = book.CoverUrl,
-        Authors = book.Authors
+        Authors = book.Authors,
+        BookSources = [book.Source]
     };
 
     public static BookSourceLanguage GetLanguageGroup(this IsbnBook book) => book.Source.GetLanguage();
