@@ -8,11 +8,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Bookself.Services.Interfaces;
 
 namespace Bookself.Controllers;
 
 [Authorize]
-public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
+public class SyncController(IUnitOfWork unitOfWork, IAchievementService achievementService) : BaseApiController
 {
     [HttpPost]
     public async Task<ActionResult<SyncResponseDto>> Sync([FromBody] SyncRequestDto request)
@@ -26,6 +27,8 @@ public class SyncController(IUnitOfWork unitOfWork) : BaseApiController
         await unitOfWork.Complete();
         await ProcessShelfBooksAsync(request.Changes.ShelfBooks, currentUserId);
         await unitOfWork.Complete();
+
+        await achievementService.EvaluateAsync(currentUserId);
 
         var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
 

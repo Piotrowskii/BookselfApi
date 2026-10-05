@@ -15,6 +15,7 @@ public class MemberProfileDto
     public required List<BookProfileSummaryDto> recentlyFavourited { get; set; }
     public required List<BookProfileSummaryDto> CurrentlyReading { get; set; }
     public required List<BookProfileSummaryDto> SuperFavourites { get; set; }
+    public required List<AchievementDto> Achievements { get; set; }
 }
 
 public class BookProfileSummaryDto

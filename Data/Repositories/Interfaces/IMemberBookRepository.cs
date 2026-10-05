@@ -11,4 +11,5 @@ public interface IMemberBookRepository
     Task<List<MemberBook>> GetUpdatedMemberBooksAsync(string userId, long lastRowVersion);
     Task<HashSet<Guid>> GetOwnedMemberBookIdsAsync(List<Guid> memberBookIds, string userId);
     Task<MemberProfileDto?> GetMemberProfileDetailsAsync(string userId);
+    Task<int> CountReadBooksAsync(string userId);
 }

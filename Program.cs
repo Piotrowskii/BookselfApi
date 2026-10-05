@@ -54,6 +54,8 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<IPhotoService, PhotoService>();
 
+builder.Services.AddScoped<IAchievementService, AchievementService>();
+
 builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
 
 builder.Services.AddIdentityCore<AppUser>(options =>

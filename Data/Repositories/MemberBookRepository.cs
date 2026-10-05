@@ -106,6 +106,16 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             .Take(3)
             .ToListAsync();
 
+        var achievements = await context.MemberAchievements
+            .Where(a => a.MemberId == userId)
+            .OrderByDescending(a => a.EarnedAt)
+            .Select(a => new AchievementDto
+            {
+                Type = a.Type,
+                EarnedAt = a.EarnedAt
+            })
+            .ToListAsync();
+        
         return new MemberProfileDto()
         {
             MemberId = userId,
@@ -116,7 +126,8 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             RecentlyRead = recentlyRead,
             recentlyFavourited = recentlyFavourited,
             SuperFavourites = superFavourites,
-            CurrentlyReading = currentlyReading
+            CurrentlyReading = currentlyReading,
+            Achievements = achievements
         };
     }
 
@@ -131,5 +142,13 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             AddedAt = mb.AddedAt,
             UpdatedAt = mb.UpdatedAt,
         };
+    }
+
+    public async Task<int> CountReadBooksAsync(string userId)
+    {
+        return await context.MemberBooks
+            .CountAsync(mb => mb.MemberId == userId
+                              && mb.DeletedAt == null
+                              && mb.BookStatus == MemberBookStatus.Read);
     }
 }
