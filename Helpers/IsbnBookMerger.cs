@@ -43,7 +43,8 @@ public static class IsbnBookMerger
             CoverUrl = Pick(ordered, v => v.CoverUrl),
             YearPublished = ordered.Select(v => v.YearPublished).FirstOrDefault(y => y != null),
             Authors = ordered.Select(v => v.Authors).FirstOrDefault(a => a.Count > 0) ?? [],
-            BookSources = ordered.Select(v => v.Source).ToList()
+            BookSources = ordered.Select(v => v.Source).ToList(),
+            UpdatedAt = ordered.Max(v => v.UpdatedAt)
         };
     }
 

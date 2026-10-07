@@ -13,4 +13,5 @@ public class IsbnBookDetailsDto
     public string? CoverUrl { get; set; }
     public List<String> Authors {get; set;} = [];
     public List<BookSource> BookSources { get; set;} = [];
+    public DateTime UpdatedAt { get; set; }
 }

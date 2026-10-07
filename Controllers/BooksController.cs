@@ -98,11 +98,18 @@ public class BooksController : BaseApiController
     [Authorize]
     [HttpPost("update/{isbn}")]
     public async Task<ActionResult<IsbnBookDetailsDto>> UpdateByIsbn(string isbn,
-        [FromQuery] BookSourceLanguage? language)
+        [FromQuery] BookSourceLanguage? language, [FromQuery] DateTime? updatedAt)
     {
         if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+
+        DateTime? clientUpdatedAt = updatedAt switch
+        {
+            null => null,
+            { Kind: DateTimeKind.Unspecified } d => DateTime.SpecifyKind(d, DateTimeKind.Utc),
+            var d => d.Value.ToUniversalTime()
+        };
         
-        var book = await _bookService.UpdateBookAsync(isbn, language);
+        var book = await _bookService.UpdateBookAsync(isbn, language, clientUpdatedAt);
         if (book == null) return NoContent();
         
         return Ok(book);

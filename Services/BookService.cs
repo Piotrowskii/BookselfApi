@@ -114,13 +114,21 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
     }
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromDays(7);
-    public async Task<IsbnBookDetailsDto?> UpdateBookAsync(string isbn, BookSourceLanguage? preferredLanguage = null)
+    public async Task<IsbnBookDetailsDto?> UpdateBookAsync(string isbn, BookSourceLanguage? preferredLanguage = null, DateTime? clientUpdatedAt = null)
     {
         isbn = IsbnConverter.NormalizeAndConvertToIsbn13(isbn);
         if (string.IsNullOrEmpty(isbn)) return null;
         
         var variants = await unitOfWork.IsbnBookRepository.GetVariantsByIsbnAsync(isbn);
-        var threashold = DateTime.UtcNow -  UpdateInterval;
+        if (variants.Count == 0) return null;
+
+        if (clientUpdatedAt != null)
+        {
+            var local = IsbnBookMerger.Merge(variants, preferredLanguage);
+            if (local != null && local.UpdatedAt > clientUpdatedAt.Value) return local;
+        }
+        
+        var threashold = DateTime.UtcNow - UpdateInterval;
 
         var due = variants.Where(v => v.LastCheckedAt <= threashold).ToList();
         if (due.Count == 0) return null;
