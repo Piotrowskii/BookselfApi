@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Bookself.Controllers
 {
     [Authorize]
-    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger) : BaseApiController
+    public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger, IAchievementService achievementService) : BaseApiController
     {
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
@@ -55,7 +55,11 @@ namespace Bookself.Controllers
                 ? null
                 : memberUpdateDto.CountryCode.Trim().ToUpper();
 
-            if (await unitOfWork.Complete()) return Ok(member.ToDto());
+            if (await unitOfWork.Complete())
+            {
+                await achievementService.EvaluateAsync(memberId);
+                return Ok(member.ToDto());
+            }
             return BadRequest("Failed to update member");
         }
 
@@ -174,6 +178,8 @@ namespace Bookself.Controllers
                 await photoService.DeletePhotoAsync(uploadResult.PublicId);
                 return StatusCode(500, "An error occured while saving the photo to the database.");
             }
+
+            await achievementService.EvaluateAsync(member.Id);
 
             if (oldPublicId != null)
             {

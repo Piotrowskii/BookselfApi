@@ -151,4 +151,63 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
                               && mb.DeletedAt == null
                               && mb.BookStatus == MemberBookStatus.Read);
     }
+
+    public async Task<int> CountFavouriteBooksAsync(string userId)
+    {
+        return await context.MemberBooks
+            .CountAsync(mb => mb.MemberId == userId
+                              && mb.DeletedAt == null
+                              && mb.FavouriteStatus == FavouriteStatus.Favourite);
+    }
+
+    public async Task<int> CountAbandonedBooksAsync(string userId)
+    {
+        return await context.MemberBooks
+            .CountAsync(mb => mb.MemberId == userId
+                              && mb.DeletedAt == null
+                              && mb.BookStatus == MemberBookStatus.Abandoned);
+    }
+
+    public async Task<int> CountCollectionBooksAsync(string userId)
+    {
+        return await context.MemberBooks
+            .CountAsync(mb => mb.MemberId == userId
+                              && mb.DeletedAt == null
+                              && mb.BookStatus != MemberBookStatus.Removed);
+    }
+
+    public async Task<int> CountUnreadBooksAsync(string userId)
+    {
+        return await context.MemberBooks
+            .CountAsync(mb => mb.MemberId == userId
+                              && mb.DeletedAt == null
+                              && mb.BookStatus == MemberBookStatus.Unread);
+    }
+
+    public async Task<int> CountDistinctAuthorsAsync(string userId)
+    {
+        return await context.MemberBooks
+            .Where(mb => mb.MemberId == userId
+                         && mb.DeletedAt == null
+                         && mb.BookStatus != MemberBookStatus.Removed)
+            .SelectMany(mb => mb.Authors)
+            .Distinct()
+            .CountAsync();
+    }
+
+    public async Task<int> GetMaxReadBooksBySameAuthorAsync(string userId)
+    {
+        var counts = await context.MemberBooks
+            .Where(mb => mb.MemberId == userId
+                         && mb.DeletedAt == null
+                         && mb.BookStatus == MemberBookStatus.Read)
+            .SelectMany(mb => mb.Authors)
+            .GroupBy(author => author)
+            .Select(g => g.Count())
+            .OrderByDescending(c => c)
+            .Take(1)
+            .ToListAsync();
+
+        return counts.FirstOrDefault();
+    }
 }

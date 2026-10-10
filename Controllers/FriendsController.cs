@@ -8,11 +8,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
+using Bookself.Services.Interfaces;
 
 namespace Bookself.Controllers;
 
 [Authorize]
-public class FriendsController(IUnitOfWork unitOfWork) : BaseApiController
+public class FriendsController(IUnitOfWork unitOfWork, IAchievementService achievementService) : BaseApiController
 {
     [HttpPost("request/{targetId}")]
     public async Task<ActionResult> SendFriendRequest(string targetId)
@@ -87,7 +88,12 @@ public class FriendsController(IUnitOfWork unitOfWork) : BaseApiController
 
         unitOfWork.FriendRepository.AddFriendRequest(acceptedFriendship);
 
-        if (await unitOfWork.Complete()) return Ok();
+        if (await unitOfWork.Complete())
+        {
+            await achievementService.EvaluateAsync(currentUserId);
+            await achievementService.EvaluateAsync(requesterId);
+            return Ok();
+        }
 
         return BadRequest("Failed to accept friend request.");
     }
