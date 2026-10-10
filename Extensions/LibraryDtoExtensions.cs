@@ -5,9 +5,17 @@ namespace Bookself.Extensions;
 
 public static class LibraryDtoExtensions
 {
-    public static LibraryBookshelfDto ToLibraryDto(this Bookshelf bookshelf)
+    public static IEnumerable<string> GetIsbns(this IEnumerable<Bookshelf> bookshelves) => bookshelves
+        .SelectMany(bs => bs.Shelves)
+        .SelectMany(s => s.Books)
+        .Select(sb => sb.MemberBook?.Isbn)
+        .Where(i => !string.IsNullOrEmpty(i))
+        .Select(i => i!)
+        .Distinct();
+    
+    public static LibraryBookshelfDto ToLibraryDto(this Bookshelf bookshelf, IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
     {
-        return new LibraryBookshelfDto()
+        return new LibraryBookshelfDto
         {
             Id = bookshelf.Id,
             Name = bookshelf.Name,
@@ -15,12 +23,12 @@ public static class LibraryDtoExtensions
             BookWidth =  bookshelf.BookWidth,
             Shelves = bookshelf.Shelves
                 .OrderBy(s => s.Order)
-                .Select(s => s.ToLibraryDto())
+                .Select(s => s.ToLibraryDto(books))
                 .ToList()
         };
     }
 
-    public static LibraryShelfDto ToLibraryDto(this Shelf shelf)
+    public static LibraryShelfDto ToLibraryDto(this Shelf shelf, IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
     {
         return new LibraryShelfDto
         {
@@ -29,12 +37,12 @@ public static class LibraryDtoExtensions
             Books = shelf.Books
                 .Where(sb => sb.MemberBook != null)
                 .OrderBy(sb => sb.Order)
-                .Select(sb => sb.MemberBook!.ToLibraryDto(sb.Order))
+                .Select(sb => sb.MemberBook!.ToLibraryDto(sb.Order, books))
                 .ToList()
         };
     }
 
-    public static LibraryBookDto ToLibraryDto(this MemberBook memberBook, int order)
+    public static LibraryBookDto ToLibraryDto(this MemberBook memberBook, int order, IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
     {
         return new LibraryBookDto
         {
@@ -44,7 +52,7 @@ public static class LibraryDtoExtensions
             Authors = memberBook.Authors,
             BookStatus = memberBook.BookStatus,
             Isbn = memberBook.Isbn,
-            CoverUrl = memberBook.IsbnBook?.CoverUrl,
+            CoverUrl = memberBook.Isbn != null && books.TryGetValue(memberBook.Isbn, out var b) ? b.CoverUrl : null,
         };
     }
 }

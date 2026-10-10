@@ -20,6 +20,7 @@ public class MemberProfileDto
 public class BookProfileSummaryDto
 {
     public required Guid Id { get; set; }
+    public string? Isbn { get; set; }
     public required string Title { get; set; }
     public required List<string> Authors { get; set; }
     public string? CoverUrl { get; set; }

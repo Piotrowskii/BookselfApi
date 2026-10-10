@@ -4,6 +4,7 @@ using Bookself.DTOs;
 using System.Xml.Linq;
 using HtmlAgilityPack;
 using System.Net;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Services;
 
@@ -11,6 +12,7 @@ public class EIsbnService(HttpClient httpClient, ILogger<EIsbnService> logger) :
 {
     public bool IsFallback => false;
     public int Priority => 2;
+    public BookSource Source => BookSource.EIsbn;
     
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {

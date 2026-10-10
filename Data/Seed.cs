@@ -1,4 +1,5 @@
 using Bookself.Entities;
+using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Identity;
 
 namespace Bookself.Data;
@@ -14,7 +15,7 @@ public static class Seed
         var random = new Random();
 
         // 1. Create the ISBN Book
-        var isbnBook = new IsbnBook { Isbn = "978-3-16-148410-0", Title = "Mastering Entity Framework", Authors = ["Jane Doe"] };
+        var isbnBook = new IsbnBook { Isbn = "978-3-16-148410-0", Title = "Mastering Entity Framework", Authors = ["Jane Doe"], Source = BookSource.Unknown };
         context.Add(isbnBook);
 
         // 2. Create Users, Members, and their SyncInfo via UserManager

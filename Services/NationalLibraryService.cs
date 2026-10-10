@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using Bookself.Services.Interfaces;
 using Bookself.DTOs;
+using Bookself.Entities.Enums;
 using Bookself.Helpers;
 using Bookself.Services.Interfaces;
 
@@ -11,6 +12,7 @@ public class NationalLibraryService(HttpClient httpClient, ILogger<NationalLibra
 {
     public bool IsFallback => false;
     public int Priority => 1;
+    public BookSource Source => BookSource.PolishNationalLibrary;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {

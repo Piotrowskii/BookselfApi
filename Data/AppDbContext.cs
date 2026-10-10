@@ -36,12 +36,11 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
             }
         }
 
-        // IsbnBook <---> MemberBook
-        modelBuilder.Entity<MemberBook>()
-            .HasOne(x => x.IsbnBook)
-            .WithMany(x => x.MemberBooks)
-            .HasForeignKey(x => x.Isbn)
-            .OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<IsbnBook>(e =>
+        {
+            e.Property(x => x.Source).HasConversion<string>();
+            e.HasIndex(x => new { x.Isbn, x.Source }).IsUnique();
+        });
 
         // Member <---> AppUser
         modelBuilder.Entity<Member>()
@@ -112,10 +111,6 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         modelBuilder.Entity<Member>()
             .HasIndex(m => m.DisplayName)
             .HasDatabaseName("IX_Members_DisplayName_Lower");
-
-        modelBuilder.Entity<IsbnBook>()
-            .Property(x => x.Source)
-            .HasConversion<string>();
 
         // Member <---> Photo
         modelBuilder.Entity<Member>()

@@ -7,6 +7,7 @@ public class SyncRequestDto
 {
     public long LastRowVersion { get; set; }
     public SyncPayloadDto Changes { get; set; } = new();
+    public BookSourceLanguage? PreferredLanguage { get; set; }
 }
 
 public class SyncResponseDto
