@@ -125,7 +125,7 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
         if (clientUpdatedAt != null)
         {
             var local = IsbnBookMerger.Merge(variants, preferredLanguage);
-            if (local != null && local.UpdatedAt > clientUpdatedAt.Value) return local;
+            if (local != null && local.UpdatedAt.TruncateToMilliseconds() > clientUpdatedAt.Value) return local;
         }
         
         var threashold = DateTime.UtcNow - UpdateInterval;

@@ -95,7 +95,7 @@ public class BooksController : BaseApiController
         return Ok(books);
     }
 
-    [Authorize]
+    [EnableRateLimiting("GuestRateLimit")]
     [HttpPost("update/{isbn}")]
     public async Task<ActionResult<IsbnBookDetailsDto>> UpdateByIsbn(string isbn,
         [FromQuery] BookSourceLanguage? language, [FromQuery] DateTime? updatedAt)
