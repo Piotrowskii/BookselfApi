@@ -130,7 +130,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
         };
     }
 
-    private static BookProfileSummaryDto MapToSummary(MemberBook mb) => new()
+    private static BookProfileSummaryDto MapToSummary(MemberBook mb)
     {
         return new BookProfileSummaryDto()
         {
