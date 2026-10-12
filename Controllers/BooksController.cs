@@ -1,5 +1,7 @@
 using Bookself.DTOs;
 using Bookself.Services.Interfaces;
+using Bookself.Entities.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -14,6 +16,18 @@ public class BooksController : BaseApiController
         _bookService = bookService;
     }
 
+    [EnableRateLimiting("GuestRateLimit")]
+    [HttpGet("local/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchLocalByIsbn(string isbn, [FromQuery] BookSourceLanguage? language)
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+
+        var book = await _bookService.GetLocalBookByIsbnAsync(isbn, language);
+        if (book == null) return NotFound($"No local book found with ISBN: {isbn}");
+        
+        return Ok(book);
+    }
+    
     /// <summary>
     /// Searches for a book by its ISBN.
     /// </summary>
@@ -32,15 +46,15 @@ public class BooksController : BaseApiController
     /// </list>
     /// </returns> 
     [EnableRateLimiting("GuestRateLimit")]
-    [HttpGet("search/{isbn}")]
-    public async Task<ActionResult<IsbnBookDetailsDto>> SearchBookByIsbn(string isbn)
+    [HttpGet("external/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> SearchExternalByIsbn(string isbn, [FromQuery] BookSourceLanguage? language)
     {
         if (string.IsNullOrWhiteSpace(isbn))
         {
             return BadRequest("ISBN cannot be empty.");
         }
         
-        var book = await _bookService.GetBookByIsbnAsync(isbn);
+        var book = await _bookService.GetExternalBookByIsbnAsync(isbn, language);
 
         if (book == null)
         {
@@ -55,6 +69,7 @@ public class BooksController : BaseApiController
     /// </summary>
     /// <param name="title">A string with a query which will be sent to third party APIs to retrieve matching books.</param>
     /// <remarks>
+    /// THIS SUMMARY IS OUTDATED!!
     /// Sends a request to Polish National Library and Open Library APIs with the given title and gets back a list of ISBNs.
     /// It then goes one by one through said list, sending an ISBN search request to all provider APIs to get detailed information about each book.
     /// Information from multiple providers for the same ISBN is merged into a single result.
@@ -70,13 +85,33 @@ public class BooksController : BaseApiController
     /// </returns>
     [EnableRateLimiting("HeavySearchRateLimit")]
     [HttpGet("search")]
-    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title)
+    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByTitle([FromQuery] string title, [FromQuery] BookSourceLanguage? language)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
             return BadRequest("Title cannot be empty.");
         }
-        var books = await _bookService.SearchBooksByTitleAsync(title);
+        var books = await _bookService.SearchBooksByTitleAsync(title, language);
         return Ok(books);
+    }
+
+    [EnableRateLimiting("GuestRateLimit")]
+    [HttpPost("update/{isbn}")]
+    public async Task<ActionResult<IsbnBookDetailsDto>> UpdateByIsbn(string isbn,
+        [FromQuery] BookSourceLanguage? language, [FromQuery] DateTime? updatedAt)
+    {
+        if (string.IsNullOrWhiteSpace(isbn)) return BadRequest("ISBN cannot be empty.");
+
+        DateTime? clientUpdatedAt = updatedAt switch
+        {
+            null => null,
+            { Kind: DateTimeKind.Unspecified } d => DateTime.SpecifyKind(d, DateTimeKind.Utc),
+            var d => d.Value.ToUniversalTime()
+        };
+        
+        var book = await _bookService.UpdateBookAsync(isbn, language, clientUpdatedAt);
+        if (book == null) return NoContent();
+        
+        return Ok(book);
     }
 }

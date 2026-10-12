@@ -136,8 +136,9 @@ namespace Bookself.Migrations
 
             modelBuilder.Entity("Bookself.Entities.IsbnBook", b =>
                 {
-                    b.Property<string>("Isbn")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.PrimitiveCollection<List<string>>("Authors")
                         .IsRequired()
@@ -149,13 +150,21 @@ namespace Bookself.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<string>("Isbn")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Language")
                         .HasColumnType("text");
+
+                    b.Property<DateTime>("LastCheckedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Publisher")
                         .HasColumnType("text");
 
                     b.Property<string>("Source")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.PrimitiveCollection<List<string>>("Subjects")
@@ -166,10 +175,16 @@ namespace Bookself.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("YearPublished")
                         .HasColumnType("integer");
 
-                    b.HasKey("Isbn");
+                    b.HasKey("Id");
+
+                    b.HasIndex("Isbn", "Source")
+                        .IsUnique();
 
                     b.ToTable("IsbnBooks");
                 });
@@ -271,8 +286,6 @@ namespace Bookself.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Isbn");
 
                     b.HasIndex("MemberId");
 
@@ -577,18 +590,11 @@ namespace Bookself.Migrations
 
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>
                 {
-                    b.HasOne("Bookself.Entities.IsbnBook", "IsbnBook")
-                        .WithMany("MemberBooks")
-                        .HasForeignKey("Isbn")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("Bookself.Entities.Member", "Member")
                         .WithMany("Books")
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("IsbnBook");
 
                     b.Navigation("Member");
                 });
@@ -724,11 +730,6 @@ namespace Bookself.Migrations
             modelBuilder.Entity("Bookself.Entities.Bookshelf", b =>
                 {
                     b.Navigation("Shelves");
-                });
-
-            modelBuilder.Entity("Bookself.Entities.IsbnBook", b =>
-                {
-                    b.Navigation("MemberBooks");
                 });
 
             modelBuilder.Entity("Bookself.Entities.Member", b =>

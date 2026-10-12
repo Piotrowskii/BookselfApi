@@ -13,7 +13,7 @@ using Bookself.Services.Interfaces;
 namespace Bookself.Controllers;
 
 [Authorize]
-public class SyncController(IUnitOfWork unitOfWork, IAchievementService achievementService) : BaseApiController
+public class SyncController(IUnitOfWork unitOfWork, IBookService bookService, IAchievementService achievementService) : BaseApiController
 {
     [HttpPost]
     public async Task<ActionResult<SyncResponseDto>> Sync([FromBody] SyncRequestDto request)
@@ -31,6 +31,13 @@ public class SyncController(IUnitOfWork unitOfWork, IAchievementService achievem
         await achievementService.EvaluateAsync(currentUserId);
 
         var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
+
+        var isbns = updatedMemberBooks
+            .Where(mb => !string.IsNullOrEmpty(mb.Isbn))
+            .Select(mb => mb.Isbn!)
+            .Distinct();
+
+        var books = await bookService.GetMergedBooksByIsbnAsync(isbns, request.PreferredLanguage);
 
         var updatedBookshelves = await unitOfWork.BookshelfRepository.GetUpdatedBookshelvesAsync(currentUserId, request.LastRowVersion);
 
@@ -50,7 +57,7 @@ public class SyncController(IUnitOfWork unitOfWork, IAchievementService achievem
             NewRowVersion = newRowVersion,
             Updates = new SyncPayloadDto
             {
-                MemberBooks = updatedMemberBooks.Select(x => x.ToSyncDto()).ToList(),
+                MemberBooks = updatedMemberBooks.Select(x => x.ToSyncDto(x.Isbn != null && books.TryGetValue(x.Isbn, out var b) ? b : null)).ToList(),
                 Bookshelves = updatedBookshelves.Select(x => x.ToSyncDto()).ToList(),
                 Shelves = updatedShelves.Select(x => x.ToSyncDto()).ToList(),
                 ShelfBooks = updatedShelfBooks.Select(x => x.ToSyncDto()).ToList()

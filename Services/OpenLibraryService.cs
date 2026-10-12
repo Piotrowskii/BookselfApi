@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bookself.DTOs;
+using Bookself.Entities.Enums;
 using Bookself.Services.Interfaces;
 
 namespace Bookself.Services;
@@ -10,6 +11,7 @@ public class OpenLibraryService(HttpClient httpClient, ILogger<OpenLibraryServic
 {
     public bool IsFallback => false;
     public int Priority => 3;
+    public BookSource Source => BookSource.OpenLibrary;
 
     public async Task<IsbnBookDetailsDto?> GetBookByIsbnAsync(string isbn)
     {
