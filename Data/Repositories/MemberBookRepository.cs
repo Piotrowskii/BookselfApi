@@ -46,7 +46,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             .ToHashSet();
     }
 
-    public async Task<MemberProfileDto> GetMemberProfileDetailsAsync(string userId)
+    public async Task<MemberProfileDto?> GetMemberProfileDetailsAsync(string userId)
     {
         var member = await context.Members.FirstOrDefaultAsync(m => m.Id == userId);
         if (member == null) return null;
