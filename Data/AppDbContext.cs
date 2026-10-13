@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
     public DbSet<ShelfBook> ShelfBooks { get; set; }
     public DbSet<MemberPreferences> MemberPreferences { get; set; }
     public DbSet<Photo> Photos { get; set; }
+    public DbSet<MemberAchievement> MemberAchievements { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -117,6 +118,22 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
             .HasOne(m => m.Photo)
             .WithOne(p => p.Member)
             .HasForeignKey<Photo>(p => p.MemberId);
+        
+        //Member <---> MemberAchievement
+        modelBuilder.Entity<MemberAchievement>()
+            .HasOne(x => x.Member)
+            .WithMany(x => x.Achievements)
+            .HasForeignKey(x => x.MemberId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // One achievement of specified type per member (to avoid duplicates)
+        modelBuilder.Entity<MemberAchievement>()
+            .HasIndex(x => new { x.MemberId, x.Type })
+            .IsUnique();
+        
+        modelBuilder.Entity<MemberAchievement>()
+            .Property(x => x.Type)
+            .HasConversion<string>();
     }
 }
 

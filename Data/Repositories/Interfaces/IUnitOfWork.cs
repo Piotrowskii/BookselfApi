@@ -10,6 +10,7 @@ public interface IUnitOfWork
     IMemberBookRepository MemberBookRepository { get; }
     IShelfBookRepository ShelfBookRepository { get; }
     IMemberPreferencesRepository MemberPreferencesRepository { get; }
+    IAchievementRepository AchievementRepository { get; }
 
     Task<bool> Complete();
     bool HasChanges();

@@ -218,6 +218,31 @@ namespace Bookself.Migrations
                     b.ToTable("Members");
                 });
 
+            modelBuilder.Entity("Bookself.Entities.MemberAchievement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EarnedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MemberId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId", "Type")
+                        .IsUnique();
+
+                    b.ToTable("MemberAchievements");
+                });
+
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>
                 {
                     b.Property<Guid>("Id")
@@ -552,6 +577,17 @@ namespace Bookself.Migrations
                     b.Navigation("AppUser");
                 });
 
+            modelBuilder.Entity("Bookself.Entities.MemberAchievement", b =>
+                {
+                    b.HasOne("Bookself.Entities.Member", "Member")
+                        .WithMany("Achievements")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>
                 {
                     b.HasOne("Bookself.Entities.Member", "Member")
@@ -698,6 +734,8 @@ namespace Bookself.Migrations
 
             modelBuilder.Entity("Bookself.Entities.Member", b =>
                 {
+                    b.Navigation("Achievements");
+
                     b.Navigation("BookShelves");
 
                     b.Navigation("Books");

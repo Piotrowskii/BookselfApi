@@ -11,4 +11,11 @@ public interface IMemberBookRepository
     Task<List<MemberBook>> GetUpdatedMemberBooksAsync(string userId, long lastRowVersion);
     Task<HashSet<Guid>> GetOwnedMemberBookIdsAsync(List<Guid> memberBookIds, string userId);
     Task<MemberProfileDto?> GetMemberProfileDetailsAsync(string userId);
+    Task<int> CountReadBooksAsync(string userId);
+    Task<int> CountFavouriteBooksAsync(string userId);
+    Task<int> CountAbandonedBooksAsync(string userId);
+    Task<int> CountCollectionBooksAsync(string userId);
+    Task<int> CountUnreadBooksAsync(string userId);
+    Task<int> CountDistinctAuthorsAsync(string userId);
+    Task<int> GetMaxReadBooksBySameAuthorAsync(string userId);
 }

@@ -13,7 +13,7 @@ using Bookself.Services.Interfaces;
 namespace Bookself.Controllers;
 
 [Authorize]
-public class SyncController(IUnitOfWork unitOfWork, IBookService bookService) : BaseApiController
+public class SyncController(IUnitOfWork unitOfWork, IBookService bookService, IAchievementService achievementService) : BaseApiController
 {
     [HttpPost]
     public async Task<ActionResult<SyncResponseDto>> Sync([FromBody] SyncRequestDto request)
@@ -27,6 +27,8 @@ public class SyncController(IUnitOfWork unitOfWork, IBookService bookService) : 
         await unitOfWork.Complete();
         await ProcessShelfBooksAsync(request.Changes.ShelfBooks, currentUserId);
         await unitOfWork.Complete();
+
+        await achievementService.EvaluateAsync(currentUserId);
 
         var updatedMemberBooks = await unitOfWork.MemberBookRepository.GetUpdatedMemberBooksAsync(currentUserId, request.LastRowVersion);
 

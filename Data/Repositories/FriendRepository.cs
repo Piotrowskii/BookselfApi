@@ -90,4 +90,10 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
             _ => FriendConnectionStatus.None
         };
     }
+
+    public async Task<int> CountFriendsAsync(string userId)
+    {
+        return await context.MemberFriends
+            .CountAsync(x => x.MemberId == userId && x.FriendshipStatus == FriendshipStatus.accepted);
+    }
 }

@@ -14,6 +14,7 @@ private IMemberRepository? _memberRepository;
     private IMemberBookRepository? _memberBookRepository;
     private IShelfBookRepository? _shelfBookRepository;
     private IMemberPreferencesRepository? _memberPreferencesRepository;
+    private IAchievementRepository? _achievementRepository;
 
     public IMemberRepository MemberRepository => _memberRepository ??= new MemberRepository(context);
     public IIsbnBookRepository IsbnBookRepository => _isbnBookRepository ??= new IsbnBookRepository(context);
@@ -23,6 +24,7 @@ private IMemberRepository? _memberRepository;
     public IMemberBookRepository MemberBookRepository => _memberBookRepository ??= new MemberBookRepository(context);
     public IShelfBookRepository ShelfBookRepository => _shelfBookRepository ??= new ShelfBookRepository(context);
     public IMemberPreferencesRepository MemberPreferencesRepository => _memberPreferencesRepository ??= new MemberPreferencesRepository(context);
+    public IAchievementRepository AchievementRepository => _achievementRepository ??= new AchievementRepository(context);
 
     public async Task<bool> Complete()
     {
