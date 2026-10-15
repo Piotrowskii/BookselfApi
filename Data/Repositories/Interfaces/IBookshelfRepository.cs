@@ -12,4 +12,6 @@ public interface IBookshelfRepository
     Task<List<Bookshelf>> GetFullLibraryAsync(string memberId);
     Task<List<BookshelfNameDto>> GetBookshelfNamesAsync(string memberId);
     Task<Bookshelf?> GetBookshelfByIdAsync(Guid id, string memberId);
+    Task<bool> HasUpdatesAsync(string userId, long lastRowVersion);
+    Task DeleteAllByUserAsync(string userId);
 }

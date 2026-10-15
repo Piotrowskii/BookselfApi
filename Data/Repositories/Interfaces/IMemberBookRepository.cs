@@ -18,4 +18,6 @@ public interface IMemberBookRepository
     Task<int> CountUnreadBooksAsync(string userId);
     Task<int> CountDistinctAuthorsAsync(string userId);
     Task<int> GetMaxReadBooksBySameAuthorAsync(string userId);
+    Task<bool> HasUpdatesAsync(string userId, long lastRowVersion);
+    Task DeleteAllByUserAsync(string userId);
 }

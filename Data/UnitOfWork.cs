@@ -1,6 +1,7 @@
 using Bookself.Data.Repositories;
 using Bookself.Data.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Bookself.Data;
 
@@ -42,5 +43,10 @@ private IMemberRepository? _memberRepository;
     public bool HasChanges()
     {
         return context.ChangeTracker.HasChanges();
+    }
+
+    public async Task<IDbContextTransaction> BeginTransactionAsync()
+    {
+        return await context.Database.BeginTransactionAsync();
     }
 }

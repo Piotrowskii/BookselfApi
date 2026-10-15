@@ -24,4 +24,17 @@ public class ShelfBookRepository(AppDbContext context) : IShelfBookRepository
             .Where(sb => sb.MemberBook.MemberId == userId && sb.RowVersion > lastRowVersion)
             .ToListAsync();
     }
+    
+    public async Task<bool> HasUpdatesAsync(string userId, long lastRowVersion)
+    {
+        return await context.ShelfBooks
+            .AnyAsync(sb => sb.MemberBook.MemberId == userId && sb.RowVersion > lastRowVersion);
+    }
+    
+    public async Task DeleteAllByUserAsync(string userId)
+    {
+        await context.ShelfBooks
+            .Where(sb => sb.MemberBook.MemberId == userId)
+            .ExecuteDeleteAsync();
+    }
 }

@@ -63,3 +63,8 @@ public class ShelfBookSyncDto : SyncEntityDto
     public Guid MemberBookId { get; set; }
     public Guid ShelfId { get; set; }
 }
+
+public class SyncCheckResponseDto
+{
+    public bool HasUpdates { get; set; }
+}

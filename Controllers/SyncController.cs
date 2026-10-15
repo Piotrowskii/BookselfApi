@@ -67,6 +67,36 @@ public class SyncController(IUnitOfWork unitOfWork, IBookService bookService, IA
         return Ok(response);
     }
 
+    [HttpGet("check")]
+    public async Task<ActionResult<SyncCheckResponseDto>> CheckForUpdates([FromQuery] long lastRowVersion)
+    {
+        var userId = User.GetMemberId();
+        
+        var hasUpdates =
+            await unitOfWork.MemberBookRepository.HasUpdatesAsync(userId, lastRowVersion) ||
+            await unitOfWork.BookshelfRepository.HasUpdatesAsync(userId, lastRowVersion) ||
+            await unitOfWork.ShelfRepository.HasUpdatesAsync(userId, lastRowVersion) ||
+            await unitOfWork.ShelfBookRepository.HasUpdatesAsync(userId, lastRowVersion);
+
+        return Ok(new SyncCheckResponseDto { HasUpdates = hasUpdates });
+    }
+
+    [HttpDelete]
+    public async Task<ActionResult> DeleteAllSyncedData()
+    {
+        var userId = User.GetMemberId();
+        await using var transaction = await unitOfWork.BeginTransactionAsync();
+        
+        await unitOfWork.ShelfBookRepository.DeleteAllByUserAsync(userId);
+        await unitOfWork.ShelfRepository.DeleteAllByUserAsync(userId);
+        await unitOfWork.BookshelfRepository.DeleteAllByUserAsync(userId);
+        await unitOfWork.MemberBookRepository.DeleteAllByUserAsync(userId);
+        
+        await transaction.CommitAsync();
+
+        return NoContent();
+    }
+
     private async Task ProcessMemberBooksAsync(List<MemberBookSyncDto> incoming, string userId)
     {
         if (incoming == null || incoming.Count == 0) return;

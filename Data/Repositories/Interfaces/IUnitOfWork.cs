@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Storage;
+
 namespace Bookself.Data.Repositories.Interfaces;
 
 public interface IUnitOfWork
@@ -14,4 +16,6 @@ public interface IUnitOfWork
 
     Task<bool> Complete();
     bool HasChanges();
+    
+    Task<IDbContextTransaction> BeginTransactionAsync();
 }

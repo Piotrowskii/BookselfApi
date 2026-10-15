@@ -33,4 +33,17 @@ public class ShelfRepository(AppDbContext context) : IShelfRepository
             .ToListAsync())
             .ToHashSet();
     }
+    
+    public async Task<bool> HasUpdatesAsync(string userId, long lastRowVersion)
+    {
+        return await context.Shelves
+            .AnyAsync(s => s.Bookshelf.MemberId == userId && s.RowVersion > lastRowVersion);
+    }
+
+    public async Task DeleteAllByUserAsync(string userId)
+    {
+        await context.Shelves
+            .Where(s => s.Bookshelf.MemberId == userId)
+            .ExecuteDeleteAsync();
+    }
 }
