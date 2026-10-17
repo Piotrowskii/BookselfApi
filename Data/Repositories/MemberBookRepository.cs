@@ -209,4 +209,17 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
 
         return counts.FirstOrDefault();
     }
+
+    public async Task<bool> HasUpdatesAsync(string userId, long lastRowVersion)
+    {
+        return await context.MemberBooks
+            .AnyAsync(mb => mb.MemberId == userId && mb.RowVersion > lastRowVersion);
+    }
+
+    public async Task DeleteAllByUserAsync(string userId)
+    {
+        await context.MemberBooks
+            .Where(mb => mb.MemberId == userId)
+            .ExecuteDeleteAsync();
+    }
 }

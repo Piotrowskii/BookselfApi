@@ -8,4 +8,6 @@ public interface IShelfRepository
     void AddShelf(Shelf shelf);
     Task<List<Shelf>> GetUpdatedShelvesAsync(string userId, long lastRowVersion);
     Task<HashSet<Guid>> GetOwnedShelfIdsAsync(List<Guid> shelfIds, string userId);
+    Task<bool> HasUpdatesAsync(string userId, long lastRowVersion);
+    Task DeleteAllByUserAsync(string userId);
 }

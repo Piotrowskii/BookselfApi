@@ -69,4 +69,17 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync();
     }
+    
+    public async Task<bool> HasUpdatesAsync(string userId, long lastRowVersion)
+    {
+        return await context.Bookshelves
+            .AnyAsync(bs => bs.MemberId == userId && bs.RowVersion > lastRowVersion);
+    }
+    
+    public async Task DeleteAllByUserAsync(string userId)
+    {
+        await context.Bookshelves
+            .Where(bs => bs.MemberId == userId)
+            .ExecuteDeleteAsync();
+    }
 }
