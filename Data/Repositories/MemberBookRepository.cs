@@ -171,8 +171,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
     {
         return await context.MemberBooks
             .CountAsync(mb => mb.MemberId == userId
-                              && mb.DeletedAt == null
-                              && mb.BookStatus != MemberBookStatus.Removed);
+                              && mb.DeletedAt == null);
     }
 
     public async Task<int> CountUnreadBooksAsync(string userId)
@@ -187,8 +186,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
     {
         return await context.MemberBooks
             .Where(mb => mb.MemberId == userId
-                         && mb.DeletedAt == null
-                         && mb.BookStatus != MemberBookStatus.Removed)
+                         && mb.DeletedAt == null)
             .SelectMany(mb => mb.Authors)
             .Distinct()
             .CountAsync();
