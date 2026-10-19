@@ -39,7 +39,6 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
 
         modelBuilder.Entity<IsbnBook>(e =>
         {
-            e.Property(x => x.Source).HasConversion<string>();
             e.HasIndex(x => new { x.Isbn, x.Source }).IsUnique();
         });
 
@@ -130,10 +129,6 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         modelBuilder.Entity<MemberAchievement>()
             .HasIndex(x => new { x.MemberId, x.Type })
             .IsUnique();
-        
-        modelBuilder.Entity<MemberAchievement>()
-            .Property(x => x.Type)
-            .HasConversion<string>();
     }
 }
 

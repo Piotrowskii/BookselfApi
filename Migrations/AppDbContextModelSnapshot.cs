@@ -163,9 +163,8 @@ namespace Bookself.Migrations
                     b.Property<string>("Publisher")
                         .HasColumnType("text");
 
-                    b.Property<string>("Source")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
 
                     b.PrimitiveCollection<List<string>>("Subjects")
                         .IsRequired()
@@ -231,9 +230,8 @@ namespace Bookself.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
