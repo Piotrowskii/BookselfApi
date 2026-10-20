@@ -56,7 +56,8 @@ public static class Seed
                 var targetShelfId = i <= 15 ? shelves[0].Id : shelves[i - 15].Id; 
                 var isSpecialIsbnBook = i == 1; // First book gets the ISBN reference
                 
-                var randomStatus = (MemberBookStatus)random.Next(0, 5);
+                var statuses = Enum.GetValues<MemberBookStatus>();
+                var randomStatus = statuses[random.Next(statuses.Length)];
                 var randomAuthor = random.Next(0, 2) == 0 ? "Author 1" : "Author 2";
 
                 context.Add(new MemberBook { Id = bookId, MemberId = userId, Title = $"Seeded Book {i}", Authors = [randomAuthor], BookStatus = randomStatus, AddedAt = now, UpdatedAt = now, FavouriteStatus = 0, Isbn = isSpecialIsbnBook ? isbnBook.Isbn : null });
