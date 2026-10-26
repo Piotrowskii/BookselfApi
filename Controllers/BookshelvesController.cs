@@ -3,6 +3,7 @@ using Bookself.DTOs;
 using Bookself.Entities.Enums;
 using Bookself.Extensions;
 using Bookself.Services.Interfaces;
+using Bookself.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,6 +15,10 @@ public class BookshelvesController (IUnitOfWork unitOfWork, IBookService bookSer
     [HttpGet("member/{memberId}")]
     public async Task<ActionResult<IEnumerable<BookshelfNameDto>>> GetBookshelfNames(string memberId)
     {
+        var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
+        if (!MemberAccess.CanView(User.GetMemberId(), memberId, prefs, AccessScope.Library))
+            return Forbid();
+        
         var bookshelves = await unitOfWork.BookshelfRepository.GetBookshelfNamesAsync(memberId);
         return Ok(bookshelves);
     }
@@ -21,6 +26,10 @@ public class BookshelvesController (IUnitOfWork unitOfWork, IBookService bookSer
     [HttpGet("{id}")]
     public async Task<ActionResult<LibraryBookshelfDto>> GetBookshelf(Guid id, [FromQuery] string memberId, [FromQuery] BookSourceLanguage? language)
     {
+        var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
+        if (!MemberAccess.CanView(User.GetMemberId(), memberId, prefs, AccessScope.Library))
+            return Forbid();
+        
         var bookshelf = await unitOfWork.BookshelfRepository.GetBookshelfByIdAsync(id, memberId);
 
         if (bookshelf == null) return NotFound();

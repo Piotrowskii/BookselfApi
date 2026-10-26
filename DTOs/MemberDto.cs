@@ -8,4 +8,5 @@ public class MemberDto
     public string? Description { get; set; }
     public string? CountryCode { get; set; }
     public DateTime Created { get; set; }
+    public MemberPreferencesDto Preferences { get; set; } = new();
 }

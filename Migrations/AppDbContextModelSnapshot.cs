@@ -295,7 +295,7 @@ namespace Bookself.Migrations
                     b.Property<string>("MemberId")
                         .HasColumnType("text");
 
-                    b.Property<int>("LibraryVisibility")
+                    b.Property<int?>("PreferredLanguage")
                         .HasColumnType("integer");
 
                     b.Property<int>("ProfileVisibility")

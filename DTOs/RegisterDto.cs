@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Bookself.Helpers;
+using Bookself.Entities.Enums;
 
 namespace Bookself.DTOs;
 
@@ -15,4 +16,6 @@ public class RegisterDto
     public string Password { get; set; } = "";
     [ValidCountry]
     public string? CountryCode { get; set; }
+    [EnumDataType(typeof(BookSourceLanguage))]
+    public BookSourceLanguage? PreferredLanguage { get; set; }
 }

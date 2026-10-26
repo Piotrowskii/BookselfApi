@@ -51,6 +51,16 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
 
         await userManager.AddToRoleAsync(user, "Member");
 
+        if (registerDto.PreferredLanguage != null)
+        {
+            unitOfWork.MemberPreferencesRepository.Add(new MemberPreferences
+            {
+                MemberId = user.Id,
+                PreferredLanguage = registerDto.PreferredLanguage
+            });
+            await unitOfWork.Complete();
+        }
+
         var refreshToken = await GenerateAndSaveRefreshTokenAsync(user);
         
         return await user.ToDto(tokenService, refreshToken);

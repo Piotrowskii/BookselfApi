@@ -5,7 +5,7 @@ namespace Bookself.Extensions;
 
 public static class MemberDtoExtensions
 {
-    public static MemberDto ToDto(this Member member)
+    public static MemberDto ToDto(this Member member, MemberPreferences? preferences = null)
     {
         return new MemberDto
         {
@@ -14,7 +14,19 @@ public static class MemberDtoExtensions
             ImageUrl = member.ImageUrl,
             Description = member.Description,
             CountryCode = member.CountryCode,
-            Created = member.Created
+            Created = member.Created,
+            Preferences = preferences.ToDto()
         };
+    }
+
+    public static MemberPreferencesDto ToDto(this MemberPreferences? preferences)
+    {
+        return preferences == null
+            ? new MemberPreferencesDto()
+            : new MemberPreferencesDto()
+            {
+                ProfileVisibility = preferences.ProfileVisibility,
+                PreferredLanguage = preferences.PreferredLanguage
+            };
     }
 }
