@@ -15,14 +15,4 @@ public class MemberPreferencesRepository(AppDbContext context) : IMemberPreferen
     {
         context.MemberPreferences.Add(preferences);
     }
-    
-    public async Task<Dictionary<string, MemberPreferences>> GetByMemberIdsAsync(IEnumerable<string> memberIds)
-    {
-        var ids = memberIds.Distinct().ToList();
-
-        return await context.MemberPreferences
-            .AsNoTracking()
-            .Where(p => ids.Contains(p.MemberId))
-            .ToDictionaryAsync(p => p.MemberId);
-    }
 }

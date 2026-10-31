@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Entities;
 
@@ -18,6 +19,7 @@ public class Member
     public List<MemberBook> Books { get; set; } = [];
     public List<Bookshelf> BookShelves { get; set; } = [];
     public List<MemberAchievement> Achievements { get; set; } = [];
+    public MemberPreferences? Preferences { get; set; }
 
     [ForeignKey(nameof(Id))]
     public AppUser AppUser { get; set; } = null!;

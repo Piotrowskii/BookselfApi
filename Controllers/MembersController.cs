@@ -23,30 +23,28 @@ namespace Bookself.Controllers
             var currentMemberId = User.GetMemberId();
 
             var members = await unitOfWork.MemberRepository.GetMembersAsync(displayName, currentMemberId);
-            var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdsAsync(members.Select(m => m.Id));
 
-            return Ok(members.Select(m => m.ToDto(prefs.GetValueOrDefault(m.Id))).ToList());
+            return Ok(members.Select(m => m.ToDto()).ToList());
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<MemberDto>> GetMember(string id)
         {
-            var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
+            var member = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(id);
 
             if (member == null) return NotFound();
-
-            var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(id);
-            if (!MemberAccess.CanView(User.GetMemberId(), id, prefs, AccessScope.ProfileInfo))
+            
+            if (!MemberAccess.CanView(User.GetMemberId(), id, member.Preferences, AccessScope.ProfileInfo))
                 return Forbid();
 
-            return Ok(member.ToDto(prefs));
+            return Ok(member.ToDto());
         }
 
         [HttpPut]
         public async Task<ActionResult<MemberDto>> UpdateMember(MemberUpdateDto memberUpdateDto)
         {
             var memberId = User.GetMemberId();
-            var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
+            var member = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
 
             member.DisplayName = string.IsNullOrWhiteSpace(memberUpdateDto.DisplayName)
@@ -64,7 +62,7 @@ namespace Bookself.Controllers
             if (await unitOfWork.Complete())
             {
                 await achievementService.EvaluateAsync(memberId);
-                return Ok(await ToDtoWithMemberPreferencesAsync(member));
+                return Ok(member.ToDto());
             }
             return BadRequest("Failed to update member");
         }
@@ -72,11 +70,10 @@ namespace Bookself.Controllers
         [HttpGet("{id}/library")]
         public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id, [FromQuery] BookSourceLanguage? language)
         {
-            var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
+            var targetMember = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(id);
             if (targetMember == null) return NotFound();
-
-            var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(id);
-            if (!MemberAccess.CanView(User.GetMemberId(), id, prefs, AccessScope.Library))
+            
+            if (!MemberAccess.CanView(User.GetMemberId(), id, targetMember.Preferences, AccessScope.Library))
                 return Forbid();
             
             var bookshelves = await unitOfWork.BookshelfRepository.GetFullLibraryAsync(id);
@@ -205,7 +202,7 @@ namespace Bookself.Controllers
                     logger.LogWarning("Could not delete old photo {PublicId}: {Message}", oldPublicId, deleteResult.Error.Message);
             }
             
-            return Ok(await ToDtoWithMemberPreferencesAsync(member));
+            return Ok(member.ToDto());
         }
 
         [HttpDelete("photo")]
@@ -231,13 +228,7 @@ namespace Bookself.Controllers
                     logger.LogWarning("Could not delete photo {PublicId}: {Message}", publicId, deleteResult.Error.Message);
             }
             
-            return Ok(await ToDtoWithMemberPreferencesAsync(member));
-        }
-        
-        private async Task<MemberDto> ToDtoWithMemberPreferencesAsync(Member member)
-        {
-            var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(member.Id);
-            return member.ToDto(prefs);
+            return Ok(member.ToDto());
         }
     }
 }

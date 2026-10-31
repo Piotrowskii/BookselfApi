@@ -15,7 +15,7 @@ public static class MemberDtoExtensions
             Description = member.Description,
             CountryCode = member.CountryCode,
             Created = member.Created,
-            Preferences = preferences.ToDto()
+            Preferences = member.Preferences.ToDto()
         };
     }
 

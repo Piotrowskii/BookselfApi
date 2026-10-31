@@ -15,11 +15,10 @@ public class BookshelvesController (IUnitOfWork unitOfWork, IBookService bookSer
     [HttpGet("member/{memberId}")]
     public async Task<ActionResult<IEnumerable<BookshelfNameDto>>> GetBookshelfNames(string memberId)
     {
-        var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
+        var targetMember = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(memberId);
         if (targetMember == null) return NotFound();
         
-        var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
-        if (!MemberAccess.CanView(User.GetMemberId(), memberId, prefs, AccessScope.Library))
+        if (!MemberAccess.CanView(User.GetMemberId(), memberId, targetMember.Preferences, AccessScope.Library))
             return Forbid();
         
         var bookshelves = await unitOfWork.BookshelfRepository.GetBookshelfNamesAsync(memberId);
