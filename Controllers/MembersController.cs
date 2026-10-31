@@ -9,6 +9,7 @@ using Bookself.DTOs;
 using Bookself.Entities.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Bookself.Data.Repositories;
+using Bookself.Helpers;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bookself.Controllers
@@ -17,7 +18,7 @@ namespace Bookself.Controllers
     public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger, IBookService bookService, IAchievementService achievementService) : BaseApiController
     {
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
+        public async Task<ActionResult<List<MemberDto>>> GetMembers([FromQuery] string displayName)
         {
             var currentMemberId = User.GetMemberId();
 
@@ -27,20 +28,23 @@ namespace Bookself.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Member>> GetMember(string id)
+        public async Task<ActionResult<MemberDto>> GetMember(string id)
         {
-            var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
+            var member = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(id);
 
             if (member == null) return NotFound();
+            
+            if (!MemberAccess.CanView(User.GetMemberId(), id, member.Preferences, AccessScope.ProfileInfo))
+                return Forbid();
 
             return Ok(member.ToDto());
         }
 
         [HttpPut]
-        public async Task<ActionResult<Member>> UpdateMember(MemberUpdateDto memberUpdateDto)
+        public async Task<ActionResult<MemberDto>> UpdateMember(MemberUpdateDto memberUpdateDto)
         {
             var memberId = User.GetMemberId();
-            var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
+            var member = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(memberId);
             if (member == null) return BadRequest("Could not get member");
 
             member.DisplayName = string.IsNullOrWhiteSpace(memberUpdateDto.DisplayName)
@@ -66,11 +70,12 @@ namespace Bookself.Controllers
         [HttpGet("{id}/library")]
         public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id, [FromQuery] BookSourceLanguage? language)
         {
-            // TODO: Member preferences are not implemented at the moment - every user can see everyone's library.
-
-            var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
+            var targetMember = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(id);
             if (targetMember == null) return NotFound();
-
+            
+            if (!MemberAccess.CanView(User.GetMemberId(), id, targetMember.Preferences, AccessScope.Library))
+                return Forbid();
+            
             var bookshelves = await unitOfWork.BookshelfRepository.GetFullLibraryAsync(id);
             var books = await bookService.GetMergedBooksByIsbnAsync(bookshelves.GetIsbns(), language);
 
@@ -88,20 +93,8 @@ namespace Bookself.Controllers
         [HttpGet("preferences")]
         public async Task<ActionResult<MemberPreferencesDto>> GetPreferences()
         {
-            var memberId = User.GetMemberId();
-
-            var preferences = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
-
-            if (preferences == null)
-            {
-                return Ok(new MemberPreferencesDto());
-            }
-
-            return Ok(new MemberPreferencesDto
-            {
-                ProfileVisibility = preferences.ProfileVisibility,
-                LibraryVisibility = preferences.LibraryVisibility
-            });
+            var preferences = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(User.GetMemberId());
+            return Ok(preferences.ToDto());
         }
 
         [HttpPut("preferences")]
@@ -118,9 +111,9 @@ namespace Bookself.Controllers
             }
 
             preferences.ProfileVisibility = dto.ProfileVisibility;
-            preferences.LibraryVisibility = dto.LibraryVisibility;
+            preferences.PreferredLanguage = dto.PreferredLanguage;
 
-            if (await unitOfWork.Complete()) return Ok(dto);
+            if (await unitOfWork.Complete()) return Ok(preferences.ToDto());
 
             return BadRequest("Failed to update preferences");
         }
@@ -129,6 +122,10 @@ namespace Bookself.Controllers
         public async Task<ActionResult<MemberProfileDto>> GetMemberProfileDetails(string id, [FromQuery] BookSourceLanguage? language)
         {
             var currentMemberId = User.GetMemberId();
+
+            var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(id);
+            if (!MemberAccess.CanView(currentMemberId, id, prefs, AccessScope.ProfileInfo))
+                return Forbid();
 
             var profileData = await unitOfWork.MemberBookRepository.GetMemberProfileDetailsAsync(id);
 

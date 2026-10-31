@@ -1,7 +1,13 @@
-﻿namespace Bookself.DTOs;
+﻿using System.ComponentModel.DataAnnotations;
+using Bookself.Entities.Enums;
+
+namespace Bookself.DTOs;
 
 public class MemberPreferencesDto
 {
-    public VisibilityLevel ProfileVisibility { get; set; } = VisibilityLevel.Public;
-    public VisibilityLevel LibraryVisibility { get; set; } = VisibilityLevel.Public;
+    [EnumDataType(typeof(ProfileVisibility))]
+    public ProfileVisibility ProfileVisibility { get; set; } = ProfileVisibility. CanViewAll;
+    
+    [EnumDataType(typeof(BookSourceLanguage))]
+    public BookSourceLanguage? PreferredLanguage { get; set; }
 }

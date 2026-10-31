@@ -18,11 +18,19 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
         var searchedName = displayName.Trim().ToLower();
 
         var query = context.Members
+            .Include(m => m.Preferences)
             .Where(m => m.Id != currentMemberId)
             .Where(m => m.DisplayName.ToLower().Contains(searchedName))
             .Take(50);
 
         return await query.ToListAsync();
+    }
+
+    public async Task<Member?> GetMemberWithPreferencesAsync(string id)
+    {
+        return await context.Members
+            .Include(m => m.Preferences)
+            .FirstOrDefaultAsync(m => m.Id == id);
     }
 
     public async Task<bool> DisplayNameExistsAsync(string displayName)
@@ -40,6 +48,7 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
     {
         return await context.Members
             .Include(x => x.Photo)
+            .Include(x => x.Preferences)
             .SingleOrDefaultAsync(x => x.Id == id);
     }
 

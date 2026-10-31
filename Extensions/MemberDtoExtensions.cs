@@ -14,7 +14,19 @@ public static class MemberDtoExtensions
             ImageUrl = member.ImageUrl,
             Description = member.Description,
             CountryCode = member.CountryCode,
-            Created = member.Created
+            Created = member.Created,
+            Preferences = member.Preferences.ToDto()
         };
+    }
+
+    public static MemberPreferencesDto ToDto(this MemberPreferences? preferences)
+    {
+        return preferences == null
+            ? new MemberPreferencesDto()
+            : new MemberPreferencesDto()
+            {
+                ProfileVisibility = preferences.ProfileVisibility,
+                PreferredLanguage = preferences.PreferredLanguage
+            };
     }
 }

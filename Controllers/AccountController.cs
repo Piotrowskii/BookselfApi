@@ -18,7 +18,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         var displayName = registerDto.DisplayName.Trim();
         var email = registerDto.Email.Trim();
         
-        if (await unitOfWork.MemberRepository.DisplayNameExistsAsync(registerDto.DisplayName))
+        if (await unitOfWork.MemberRepository.DisplayNameExistsAsync(displayName))
         {
             ModelState.AddModelError("identity", "This display name is already taken.");
             return ValidationProblem();
@@ -50,6 +50,16 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         }
 
         await userManager.AddToRoleAsync(user, "Member");
+
+        if (registerDto.PreferredLanguage != null)
+        {
+            unitOfWork.MemberPreferencesRepository.Add(new MemberPreferences
+            {
+                MemberId = user.Id,
+                PreferredLanguage = registerDto.PreferredLanguage
+            });
+            await unitOfWork.Complete();
+        }
 
         var refreshToken = await GenerateAndSaveRefreshTokenAsync(user);
         

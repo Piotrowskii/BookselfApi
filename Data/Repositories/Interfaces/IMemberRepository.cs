@@ -7,6 +7,7 @@ public interface IMemberRepository
 {
     Task<IReadOnlyList<Member>> GetMembersAsync(string displayName, string currentMemberId);
     Task<Member?> GetMemberByIdAsync(string id);
+    Task<Member?> GetMemberWithPreferencesAsync(string id);
     Task<bool> DisplayNameExistsAsync(string displayName);
     Task<Member?> GetMemberForPhotoUpdate(string id);
     void Update(Member member);

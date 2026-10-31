@@ -103,7 +103,7 @@ public class AppDbContext(DbContextOptions options) : IdentityDbContext<AppUser>
         // Member <---> MemberPreferences
         modelBuilder.Entity<MemberPreferences>()
             .HasOne(x => x.Member)
-            .WithOne()
+            .WithOne(m => m.Preferences)
             .HasForeignKey<MemberPreferences>(x => x.MemberId)
             .OnDelete(DeleteBehavior.Cascade);
 
