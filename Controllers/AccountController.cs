@@ -18,7 +18,7 @@ public class AccountController(UserManager<AppUser> userManager, ITokenService t
         var displayName = registerDto.DisplayName.Trim();
         var email = registerDto.Email.Trim();
         
-        if (await unitOfWork.MemberRepository.DisplayNameExistsAsync(registerDto.DisplayName))
+        if (await unitOfWork.MemberRepository.DisplayNameExistsAsync(displayName))
         {
             ModelState.AddModelError("identity", "This display name is already taken.");
             return ValidationProblem();

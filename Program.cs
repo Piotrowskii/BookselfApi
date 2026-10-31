@@ -177,15 +177,12 @@ app.UseHttpsRedirection();
 if (app.Environment.IsDevelopment())
 {
     app.UseCors(options => options
+        .SetIsOriginAllowed(_ => true)
         .AllowAnyHeader()
         .AllowAnyMethod()
-        .AllowCredentials()
-        .WithOrigins(
-            "http://localhost:4200",
-            "https://localhost:4200",
-            "http://localhost",
-            "https://localhost"));
+        .AllowCredentials());
 }
+
 
 app.UseAuthentication();
 app.UseAuthorization();

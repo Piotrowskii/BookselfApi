@@ -15,6 +15,9 @@ public class BookshelvesController (IUnitOfWork unitOfWork, IBookService bookSer
     [HttpGet("member/{memberId}")]
     public async Task<ActionResult<IEnumerable<BookshelfNameDto>>> GetBookshelfNames(string memberId)
     {
+        var targetMember = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
+        if (targetMember == null) return NotFound();
+        
         var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
         if (!MemberAccess.CanView(User.GetMemberId(), memberId, prefs, AccessScope.Library))
             return Forbid();

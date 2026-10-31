@@ -18,7 +18,7 @@ namespace Bookself.Controllers
     public class MembersController(IUnitOfWork unitOfWork, IPhotoService photoService, ILogger<MembersController> logger, IBookService bookService, IAchievementService achievementService) : BaseApiController
     {
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers([FromQuery] string displayName)
+        public async Task<ActionResult<List<MemberDto>>> GetMembers([FromQuery] string displayName)
         {
             var currentMemberId = User.GetMemberId();
 
@@ -29,7 +29,7 @@ namespace Bookself.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Member>> GetMember(string id)
+        public async Task<ActionResult<MemberDto>> GetMember(string id)
         {
             var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(id);
 
@@ -43,7 +43,7 @@ namespace Bookself.Controllers
         }
 
         [HttpPut]
-        public async Task<ActionResult<Member>> UpdateMember(MemberUpdateDto memberUpdateDto)
+        public async Task<ActionResult<MemberDto>> UpdateMember(MemberUpdateDto memberUpdateDto)
         {
             var memberId = User.GetMemberId();
             var member = await unitOfWork.MemberRepository.GetMemberByIdAsync(memberId);
@@ -76,7 +76,7 @@ namespace Bookself.Controllers
             if (targetMember == null) return NotFound();
 
             var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(id);
-            if (!MemberAccess.CanView(User.GetMemberId(), id, prefs, AccessScope.ProfileInfo))
+            if (!MemberAccess.CanView(User.GetMemberId(), id, prefs, AccessScope.Library))
                 return Forbid();
             
             var bookshelves = await unitOfWork.BookshelfRepository.GetFullLibraryAsync(id);
