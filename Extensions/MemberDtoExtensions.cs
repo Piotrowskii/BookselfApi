@@ -5,7 +5,7 @@ namespace Bookself.Extensions;
 
 public static class MemberDtoExtensions
 {
-    public static MemberDto ToDto(this Member member, MemberPreferences? preferences = null)
+    public static MemberDto ToDto(this Member member)
     {
         return new MemberDto
         {
