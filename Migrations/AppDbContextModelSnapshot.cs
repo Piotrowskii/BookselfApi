@@ -270,6 +270,9 @@ namespace Bookself.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("NumberOfCopies")
+                        .HasColumnType("integer");
+
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -600,7 +603,7 @@ namespace Bookself.Migrations
             modelBuilder.Entity("Bookself.Entities.MemberPreferences", b =>
                 {
                     b.HasOne("Bookself.Entities.Member", "Member")
-                        .WithOne()
+                        .WithOne("Preferences")
                         .HasForeignKey("Bookself.Entities.MemberPreferences", "MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -741,6 +744,8 @@ namespace Bookself.Migrations
                     b.Navigation("Friendships");
 
                     b.Navigation("Photo");
+
+                    b.Navigation("Preferences");
                 });
 
             modelBuilder.Entity("Bookself.Entities.MemberBook", b =>

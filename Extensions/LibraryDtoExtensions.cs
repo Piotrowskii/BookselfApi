@@ -51,6 +51,7 @@ public static class LibraryDtoExtensions
             Title = memberBook.Title,
             Authors = memberBook.Authors,
             BookStatus = memberBook.BookStatus,
+            NumberOfCopies = memberBook.NumberOfCopies,
             Isbn = memberBook.Isbn,
             CoverUrl = memberBook.Isbn != null && books.TryGetValue(memberBook.Isbn, out var b) ? b.CoverUrl : null,
         };

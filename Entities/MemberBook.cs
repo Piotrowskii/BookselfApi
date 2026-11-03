@@ -10,6 +10,7 @@ public class MemberBook : SyncEntity
     public List<String> Authors {get; set;} = [];
     public required MemberBookStatus BookStatus {get; set;}
     public required DateTime AddedAt {get; set;}
+    public int NumberOfCopies { get; set; } = 1;
 
     //nav
     public string? Isbn { get; set; }

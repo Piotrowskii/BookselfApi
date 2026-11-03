@@ -17,6 +17,7 @@ public static class SyncDtoExtensions
             Authors = mb.Authors,
             BookStatus = mb.BookStatus,
             AddedAt = mb.AddedAt,
+            NumberOfCopies = mb.NumberOfCopies,
             Isbn = mb.Isbn,
             MemberId = mb.MemberId,
             IsbnBook = isbnBook
