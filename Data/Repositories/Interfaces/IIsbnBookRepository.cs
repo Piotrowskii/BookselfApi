@@ -9,6 +9,7 @@ public interface IIsbnBookRepository
     Task<IsbnBook?> GetVariantAsync(string isbn, BookSource source);
     Task<List<IsbnBook>> GetVariantsByIsbnAsync(IEnumerable<string> isbns);
     Task<List<IsbnBook>> SearchByTitleAsync(string title, int limit = 20);
+    Task<List<IsbnBook>> SearchByAuthorAsync(string author, int limit = 20);
     void Add(IsbnBook book);
     void Detach(IsbnBook book);
 }

@@ -52,6 +52,30 @@ public class IsbnBookRepository(AppDbContext context) : IIsbnBookRepository
             .ToListAsync();
     }
 
+    public async Task<List<IsbnBook>> SearchByAuthorAsync(string author, int limit = 20)
+    {
+        if (string.IsNullOrWhiteSpace(author)) return [];
+
+        var escaped = author.Trim()
+            .Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+        
+        var isbns = await context.IsbnBooks
+            .FromSqlInterpolated($"""
+                SELECT * FROM "IsbnBooks"
+                WHERE authors_search_text("Authors") LIKE '%' || lower({escaped}) || '%'
+                """)
+            .Select(b => b.Isbn)
+            .Distinct()
+            .OrderBy(i => i)
+            .Take(limit)
+            .ToListAsync();
+        
+        return await context.IsbnBooks
+            .AsNoTracking()
+            .Where(b => isbns.Contains(b.Isbn))
+            .ToListAsync();
+    }
+
     public void Add(IsbnBook book)
     {
         context.IsbnBooks.Add(book);

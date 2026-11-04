@@ -95,6 +95,20 @@ public class BooksController : BaseApiController
         return Ok(books);
     }
 
+    [EnableRateLimiting("HeavySearchRateLimit")]
+    [HttpGet("search/author")]
+    public async Task<ActionResult<IEnumerable<IsbnBookDetailsDto>>> SearchByAuthor([FromQuery] string author,
+        [FromQuery] BookSourceLanguage? language)
+    {
+        if (string.IsNullOrWhiteSpace(author))
+        {
+            return BadRequest("Author cannot be empty.");
+        }
+        
+        var books = await _bookService.SearchBooksByAuthorAsync(author, language);
+        return Ok(books);
+    }
+
     [EnableRateLimiting("GuestRateLimit")]
     [HttpPost("update/{isbn}")]
     public async Task<ActionResult<IsbnBookDetailsDto>> UpdateByIsbn(string isbn,

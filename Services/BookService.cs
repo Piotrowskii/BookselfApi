@@ -80,6 +80,19 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             .ToList();
     }
 
+    public async Task<IEnumerable<IsbnBookDetailsDto>> SearchBooksByAuthorAsync(string author,
+        BookSourceLanguage? preferredLanguage = null)
+    {
+        var variants = await unitOfWork.IsbnBookRepository.SearchByAuthorAsync(author);
+
+        return variants
+            .GroupBy(v => v.Isbn)
+            .Select(g => IsbnBookMerger.Merge(g, preferredLanguage))
+            .OfType<IsbnBookDetailsDto>()
+            .OrderBy(b => b.Title)
+            .ToList();
+    }
+
     public async Task<Dictionary<string, IsbnBookDetailsDto>> GetMergedBooksByIsbnAsync(IEnumerable<string> isbns, BookSourceLanguage? preferredLanguage = null)
     {
         var variants = await unitOfWork.IsbnBookRepository.GetVariantsByIsbnAsync(isbns);
@@ -128,9 +141,9 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
             if (local != null && local.UpdatedAt.TruncateToMilliseconds() > clientUpdatedAt.Value) return local;
         }
         
-        var threashold = DateTime.UtcNow - UpdateInterval;
+        var threshold = DateTime.UtcNow - UpdateInterval;
 
-        var due = variants.Where(v => v.LastCheckedAt <= threashold).ToList();
+        var due = variants.Where(v => v.LastCheckedAt <= threshold).ToList();
         if (due.Count == 0) return null;
         
         var dueSources = due.Select(v => v.Source).ToHashSet();
