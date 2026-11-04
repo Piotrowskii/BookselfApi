@@ -25,6 +25,7 @@ public class BookProfileSummaryDto
     public required string Title { get; set; }
     public required List<string> Authors { get; set; }
     public string? CoverUrl { get; set; }
+    public int NumberOfCopies { get; set; } = 1;
     public required DateTime AddedAt { get; set; }
     public required DateTime UpdatedAt { get; set; }
 }

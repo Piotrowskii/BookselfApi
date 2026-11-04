@@ -130,6 +130,7 @@ public class SyncController(IUnitOfWork unitOfWork, IBookService bookService, IA
                     Authors = dto.Authors,
                     BookStatus = dto.BookStatus,
                     AddedAt = dto.AddedAt,
+                    NumberOfCopies = Math.Max(0, dto.NumberOfCopies),
                     Isbn = isbn,
                     MemberId = userId,
                 });
@@ -143,6 +144,7 @@ public class SyncController(IUnitOfWork unitOfWork, IBookService bookService, IA
                 existing.Authors = dto.Authors;
                 existing.BookStatus = dto.BookStatus;
                 existing.AddedAt = dto.AddedAt;
+                existing.NumberOfCopies = Math.Max(0, dto.NumberOfCopies);
                 existing.Isbn = isbn;
             }
         }

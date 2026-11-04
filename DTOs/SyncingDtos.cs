@@ -38,6 +38,7 @@ public class MemberBookSyncDto : SyncEntityDto
     public List<string> Authors { get; set; } = [];
     public MemberBookStatus BookStatus { get; set; }
     public DateTime AddedAt { get; set; }
+    public int NumberOfCopies { get; set; } = 1;
     public string? Isbn { get; set; }
     public string MemberId { get; set; } = null!;
     public IsbnBookDetailsDto? IsbnBook { get; set; }

@@ -37,6 +37,7 @@ public class LibraryBookDto
     public required string Title { get; set; }
     public List<string> Authors { get; set; } = [];
     public required MemberBookStatus BookStatus { get; set; }
+    public int NumberOfCopies { get; set; } = 1;
     public string? Isbn { get; set; }
     public string? CoverUrl { get; set; }
 }

@@ -140,6 +140,7 @@ public class MemberBookRepository(AppDbContext context) : IMemberBookRepository
             Authors = mb.Authors,
             AddedAt = mb.AddedAt,
             UpdatedAt = mb.UpdatedAt,
+            NumberOfCopies = mb.NumberOfCopies,
         };
     }
 
