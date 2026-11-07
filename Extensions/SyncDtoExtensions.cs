@@ -19,7 +19,6 @@ public static class SyncDtoExtensions
             AddedAt = mb.AddedAt,
             NumberOfCopies = mb.NumberOfCopies,
             Isbn = mb.Isbn,
-            MemberId = mb.MemberId,
             IsbnBook = isbnBook
         };
     }
@@ -33,8 +32,7 @@ public static class SyncDtoExtensions
             DeletedAt = bs.DeletedAt,
             Name = bs.Name,
             Order = bs.Order,
-            BookWidth =  bs.BookWidth,
-            MemberId = bs.MemberId
+            BookWidth =  bs.BookWidth
         };
     }
 
