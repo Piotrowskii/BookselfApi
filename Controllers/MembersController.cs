@@ -67,29 +67,6 @@ namespace Bookself.Controllers
             return BadRequest("Failed to update member");
         }
 
-        [HttpGet("{id}/library")]
-        public async Task<ActionResult<MemberLibraryDto>> GetMemberLibrary(string id, [FromQuery] BookSourceLanguage? language)
-        {
-            var targetMember = await unitOfWork.MemberRepository.GetMemberWithPreferencesAsync(id);
-            if (targetMember == null) return NotFound();
-            
-            if (!MemberAccess.CanView(User.GetMemberId(), id, targetMember.Preferences, AccessScope.Library))
-                return Forbid();
-            
-            var bookshelves = await unitOfWork.BookshelfRepository.GetFullLibraryAsync(id);
-            var books = await bookService.GetMergedBooksByIsbnAsync(bookshelves.GetIsbns(), language);
-
-            var dto = new MemberLibraryDto()
-            {
-                MemberId = targetMember.Id,
-                DisplayName = targetMember.DisplayName,
-                ImageUrl = targetMember.ImageUrl,
-                Bookshelves = bookshelves.Select(bs => bs.ToLibraryDto(books)).ToList()
-            };
-
-            return Ok(dto);
-        }
-
         [HttpGet("preferences")]
         public async Task<ActionResult<MemberPreferencesDto>> GetPreferences()
         {
