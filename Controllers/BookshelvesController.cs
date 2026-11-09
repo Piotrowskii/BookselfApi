@@ -26,7 +26,7 @@ public class BookshelvesController (IUnitOfWork unitOfWork, IBookService bookSer
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<LibraryBookshelfDto>> GetBookshelf(Guid id, [FromQuery] string memberId, [FromQuery] BookSourceLanguage? language)
+    public async Task<ActionResult<SyncPayloadDto>> GetBookshelf(Guid id, [FromQuery] string memberId, [FromQuery] BookSourceLanguage? language)
     {
         var prefs = await unitOfWork.MemberPreferencesRepository.GetByMemberIdAsync(memberId);
         if (!MemberAccess.CanView(User.GetMemberId(), memberId, prefs, AccessScope.Library))
@@ -38,6 +38,6 @@ public class BookshelvesController (IUnitOfWork unitOfWork, IBookService bookSer
         
         var books = await bookService.GetMergedBooksByIsbnAsync(new[] { bookshelf }.GetIsbns(), language);
 
-        return Ok(bookshelf.ToLibraryDto(books));
+        return Ok(bookshelf.ToSyncPayload(books));
     }
 }

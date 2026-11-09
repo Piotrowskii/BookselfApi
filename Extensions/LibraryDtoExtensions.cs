@@ -12,48 +12,35 @@ public static class LibraryDtoExtensions
         .Where(i => !string.IsNullOrEmpty(i))
         .Select(i => i!)
         .Distinct();
-    
-    public static LibraryBookshelfDto ToLibraryDto(this Bookshelf bookshelf, IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
-    {
-        return new LibraryBookshelfDto
-        {
-            Id = bookshelf.Id,
-            Name = bookshelf.Name,
-            Order = bookshelf.Order,
-            BookWidth =  bookshelf.BookWidth,
-            Shelves = bookshelf.Shelves
-                .OrderBy(s => s.Order)
-                .Select(s => s.ToLibraryDto(books))
-                .ToList()
-        };
-    }
 
-    public static LibraryShelfDto ToLibraryDto(this Shelf shelf, IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
+    public static SyncPayloadDto ToSyncPayload(
+        this Bookshelf bookshelf,
+        IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
     {
-        return new LibraryShelfDto
-        {
-            Id = shelf.Id,
-            Order = shelf.Order,
-            Books = shelf.Books
-                .Where(sb => sb.MemberBook != null)
-                .OrderBy(sb => sb.Order)
-                .Select(sb => sb.MemberBook!.ToLibraryDto(sb.Order, books))
-                .ToList()
-        };
-    }
+        var shelves = bookshelf.Shelves
+            .OrderBy(s => s.Order)
+            .ToList();
+        
+        var shelfBooks = shelves
+            .SelectMany(s => s.Books)
+            .Where(sb => sb.MemberBook != null)
+            .OrderBy(sb => sb.Order)
+            .ToList();
+        
+        var memberBooks = shelfBooks
+            .Select(sb => sb.MemberBook)
+            .DistinctBy(mb => mb.Id)
+            .ToList();
 
-    public static LibraryBookDto ToLibraryDto(this MemberBook memberBook, int order, IReadOnlyDictionary<string, IsbnBookDetailsDto> books)
-    {
-        return new LibraryBookDto
+        return new SyncPayloadDto()
         {
-            Id = memberBook.Id,
-            Order = order,
-            Title = memberBook.Title,
-            Authors = memberBook.Authors,
-            BookStatus = memberBook.BookStatus,
-            NumberOfCopies = memberBook.NumberOfCopies,
-            Isbn = memberBook.Isbn,
-            CoverUrl = memberBook.Isbn != null && books.TryGetValue(memberBook.Isbn, out var b) ? b.CoverUrl : null,
+            Bookshelves = [bookshelf.ToSyncDto()],
+            Shelves = shelves.Select(s => s.ToSyncDto()).ToList(),
+            ShelfBooks = shelfBooks.Select(sb => sb.ToSyncDto()).ToList(),
+            MemberBooks = memberBooks
+                .Select(mb => mb.ToSyncDto(
+                    mb.Isbn != null && books.TryGetValue(mb.Isbn, out var b) ? b : null))
+                .ToList()
         };
     }
 }
