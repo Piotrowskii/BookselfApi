@@ -40,7 +40,6 @@ public class MemberBookSyncDto : SyncEntityDto
     public DateTime AddedAt { get; set; }
     public int NumberOfCopies { get; set; } = 1;
     public string? Isbn { get; set; }
-    public string MemberId { get; set; } = null!;
     public IsbnBookDetailsDto? IsbnBook { get; set; }
 }
 
@@ -49,7 +48,6 @@ public class BookshelfSyncDto : SyncEntityDto
     public string Name { get; set; } = null!;
     public required int Order { get; set; }
     public required int BookWidth { get; set; }
-    public string MemberId { get; set; } = null!;
 }
 
 public class ShelfSyncDto : SyncEntityDto
