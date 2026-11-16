@@ -1,5 +1,6 @@
 ﻿using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Entities.Enums;
 
 namespace Bookself.Extensions;
 
@@ -17,6 +18,13 @@ public static class MemberDtoExtensions
             Created = member.Created,
             Preferences = member.Preferences.ToDto()
         };
+    }
+
+    public static MemberDto ToDto(this Member member, FriendConnectionStatus friendshipStatus)
+    {
+        var dto = member.ToDto();
+        dto.FriendshipStatus = friendshipStatus;
+        return dto;
     }
 
     public static MemberPreferencesDto ToDto(this MemberPreferences? preferences)
