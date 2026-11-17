@@ -20,13 +20,23 @@ public static class MemberDtoExtensions
         };
     }
 
-    public static MemberDto ToDto(this Member member, FriendConnectionStatus friendshipStatus)
+    public static MemberFriendDto ToFriendDto(this Member member, FriendConnectionStatus status,
+        DateTime? statusUpdatedAt)
     {
-        var dto = member.ToDto();
-        dto.FriendshipStatus = friendshipStatus;
-        return dto;
+        return new MemberFriendDto
+        {
+            Id = member.Id,
+            DisplayName = member.DisplayName,
+            ImageUrl = member.ImageUrl,
+            Description = member.Description,
+            CountryCode = member.CountryCode,
+            Created = member.Created,
+            Preferences = member.Preferences.ToDto(),
+            FriendshipStatus = status,
+            ModifiedAt = statusUpdatedAt
+        };
     }
-
+    
     public static MemberPreferencesDto ToDto(this MemberPreferences? preferences)
     {
         return preferences == null

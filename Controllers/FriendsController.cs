@@ -116,7 +116,7 @@ public class FriendsController(IUnitOfWork unitOfWork, IAchievementService achie
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<object>>> GetFriends()
+    public async Task<ActionResult<List<MemberFriendDto>>> GetFriends()
     {
         var currentUserId = User.GetMemberId();
 
@@ -126,7 +126,7 @@ public class FriendsController(IUnitOfWork unitOfWork, IAchievementService achie
     }
 
     [HttpGet("requests")]
-    public async Task<ActionResult<IEnumerable<object>>> GetPendingRequests()
+    public async Task<ActionResult<List<MemberFriendDto>>> GetPendingRequests()
     {
         var currentUserId = User.GetMemberId();
 

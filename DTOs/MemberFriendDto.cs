@@ -1,3 +1,5 @@
+using Bookself.Entities.Enums;
+
 namespace Bookself.DTOs;
 
 public class MemberFriendDto
@@ -7,5 +9,8 @@ public class MemberFriendDto
     public string? ImageUrl { get; set; }
     public string? Description { get; set; }
     public string? CountryCode { get; set; }
-    public DateTime ModifiedAt { get; set; }
+    public DateTime Created { get; set; }
+    public MemberPreferencesDto Preferences { get; set; } = new();
+    public required FriendConnectionStatus FriendshipStatus { get; set; }
+    public DateTime? ModifiedAt { get; set; }
 }

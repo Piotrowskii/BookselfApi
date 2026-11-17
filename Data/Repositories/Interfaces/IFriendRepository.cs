@@ -14,7 +14,8 @@ public interface IFriendRepository
     Task<List<MemberFriendDto>> GetFriendsAsync(string userId);
     Task<List<MemberFriendDto>> GetPendingRequestsAsync(string userId);
     Task<FriendConnectionStatus> GetFriendConnectionStatusAsync(string currentMemberId, string targetMemberId);
-    Task<Dictionary<string, FriendConnectionStatus>> GetFriendConnectionStatusesAsync(string currentMemberId, IReadOnlyCollection<string> targetIds);
+    Task<Dictionary<string, (FriendConnectionStatus Status, DateTime UpdatedAt)>> GetConnectionInfosAsync(
+        string currentMemberId, IReadOnlyCollection<string> targetIds);
     Task<int> CountFriendsAsync(string userId);
 
 }

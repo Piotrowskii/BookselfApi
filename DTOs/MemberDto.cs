@@ -1,6 +1,4 @@
-﻿using Bookself.Entities.Enums;
-
-namespace Bookself.DTOs;
+﻿namespace Bookself.DTOs;
 
 public class MemberDto
 {
@@ -11,5 +9,4 @@ public class MemberDto
     public string? CountryCode { get; set; }
     public DateTime Created { get; set; }
     public MemberPreferencesDto Preferences { get; set; } = new();
-    public FriendConnectionStatus FriendshipStatus { get; set; } = FriendConnectionStatus.None;
 }
