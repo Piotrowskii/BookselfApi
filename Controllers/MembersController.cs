@@ -24,7 +24,14 @@ namespace Bookself.Controllers
 
             var members = await unitOfWork.MemberRepository.GetMembersAsync(displayName, currentMemberId);
 
-            return Ok(members.Select(m => m.ToDto()).ToList());
+            var connections = await unitOfWork.FriendRepository.GetConnectionInfosAsync(
+                currentMemberId, members.Select(m => m.Id).ToList());
+
+            return Ok(members
+                .Select(m => connections.TryGetValue(m.Id, out var c)
+                    ? m.ToFriendDto(c.Status, c.UpdatedAt)
+                    : m.ToFriendDto(FriendConnectionStatus.None, null))
+                .ToList());
         }
 
         [HttpGet("{id}")]

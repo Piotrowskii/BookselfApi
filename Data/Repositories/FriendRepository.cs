@@ -1,6 +1,7 @@
 using Bookself.Data.Repositories.Interfaces;
 using Bookself.DTOs;
 using Bookself.Entities;
+using Bookself.Extensions;
 using Bookself.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,34 +45,62 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
 
     public async Task<List<MemberFriendDto>> GetFriendsAsync(string userId)
     {
-        return await context.MemberFriends
+        var relationships = await context.MemberFriends
+            .AsNoTracking()
             .Where(x => x.MemberId == userId && x.FriendshipStatus == FriendshipStatus.accepted)
-            .Select (x => new MemberFriendDto
-            {
-                Id = x.FriendId,
-                DisplayName = x.Friend.DisplayName,
-                ImageUrl = x.Friend.ImageUrl,
-                CountryCode = x.Friend.CountryCode,
-                Description = x.Friend.Description,
-                ModifiedAt = x.ModifiedAt
-            })
+            .Include(x => x.Friend)
+            .ThenInclude(f => f.Preferences)
             .ToListAsync();
+
+        return relationships
+            .Select(x => x.Friend.ToFriendDto(FriendConnectionStatus.Friends, x.ModifiedAt))
+            .ToList();
     }
 
     public async Task<List<MemberFriendDto>> GetPendingRequestsAsync(string userId)
     {
-        return await context.MemberFriends
+        var relationships = await context.MemberFriends
+            .AsNoTracking()
             .Where(x => x.FriendId == userId && x.FriendshipStatus == FriendshipStatus.pending)
-            .Select(x => new MemberFriendDto
-            {
-                Id = x.Member.Id,
-                DisplayName = x.Member.DisplayName,
-                ImageUrl = x.Member.ImageUrl,
-                CountryCode = x.Member.CountryCode,
-                Description = x.Member.Description,
-                ModifiedAt = x.ModifiedAt
-            })
+            .Include(x => x.Member)
+            .ThenInclude(m => m.Preferences)
             .ToListAsync();
+
+        return relationships
+            .Select(x => x.Member.ToFriendDto(FriendConnectionStatus.PendingReceived, x.ModifiedAt))
+            .ToList();
+    }
+
+    public async Task<Dictionary<string, (FriendConnectionStatus Status, DateTime UpdatedAt)>> GetConnectionInfosAsync(
+        string currentMemberId, IReadOnlyCollection<string> targetIds)
+    {
+        if (targetIds.Count == 0) return [];
+
+        var relationships = await context.MemberFriends
+            .AsNoTracking()
+            .Where(x => (x.MemberId == currentMemberId && targetIds.Contains(x.FriendId)) ||
+                        (x.FriendId == currentMemberId && targetIds.Contains(x.MemberId)))
+            .ToListAsync();
+
+        var result = new Dictionary<string, (FriendConnectionStatus Status, DateTime UpdatedAt)>();
+
+        foreach (var r in relationships)
+        {
+            var otherId = r.MemberId == currentMemberId ? r.FriendId : r.MemberId;
+
+            var status = r.FriendshipStatus switch
+            {
+                FriendshipStatus.accepted => FriendConnectionStatus.Friends,
+                FriendshipStatus.pending when r.MemberId == currentMemberId => FriendConnectionStatus.PendingSentByMe,
+                FriendshipStatus.pending => FriendConnectionStatus.PendingReceived,
+                _ => FriendConnectionStatus.None
+            };
+
+            if (!result.ContainsKey(otherId) || status == FriendConnectionStatus.Friends)
+                result[otherId] = (status, r.ModifiedAt);
+        }
+
+        return result;
     }
     
     public async Task<FriendConnectionStatus> GetFriendConnectionStatusAsync(string currentMemberId, string targetMemberId)
@@ -89,6 +118,36 @@ public class FriendRepository(AppDbContext context) : IFriendRepository
             FriendshipStatus.pending => FriendConnectionStatus.PendingReceived,
             _ => FriendConnectionStatus.None
         };
+    }
+
+    public async Task<Dictionary<string, FriendConnectionStatus>> GetFriendConnectionStatusesAsync(string currentMemberId, IReadOnlyCollection<string> targetIds)
+    {
+        if (targetIds.Count == 0) return [];
+        
+        var relationships = await context.MemberFriends
+            .AsNoTracking()
+            .Where(x => (x.MemberId == currentMemberId && targetIds.Contains(x.FriendId)) ||
+                            (x.FriendId == currentMemberId && targetIds.Contains(x.MemberId)))
+            .ToListAsync();
+        
+        var result = new Dictionary<string, FriendConnectionStatus>();
+
+        foreach (var r in relationships)
+        {
+            var otherId = r.MemberId == currentMemberId ? r.FriendId : r.MemberId;
+
+            var status = r.FriendshipStatus switch
+            {
+                FriendshipStatus.accepted => FriendConnectionStatus.Friends,
+                FriendshipStatus.pending when r.MemberId == currentMemberId => FriendConnectionStatus.PendingSentByMe,
+                FriendshipStatus.pending => FriendConnectionStatus.PendingReceived,
+                _ => FriendConnectionStatus.None
+            };
+            
+            if (!result.ContainsKey(otherId) || status == FriendConnectionStatus.Friends)
+                result[otherId] = status;
+        }
+        return result;
     }
 
     public async Task<int> CountFriendsAsync(string userId)
