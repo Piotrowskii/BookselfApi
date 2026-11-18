@@ -33,7 +33,7 @@ public static class MemberDtoExtensions
             Created = member.Created,
             Preferences = member.Preferences.ToDto(),
             FriendshipStatus = status,
-            ModifiedAt = statusUpdatedAt
+            FriendshipStatusModifiedAt = statusUpdatedAt
         };
     }
     

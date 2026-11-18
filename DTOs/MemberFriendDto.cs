@@ -12,5 +12,5 @@ public class MemberFriendDto
     public DateTime Created { get; set; }
     public MemberPreferencesDto Preferences { get; set; } = new();
     public required FriendConnectionStatus FriendshipStatus { get; set; }
-    public DateTime? ModifiedAt { get; set; }
+    public DateTime? FriendshipStatusModifiedAt { get; set; }
 }
