@@ -55,6 +55,7 @@ public class BookshelfRepository(AppDbContext context) : IBookshelfRepository
             {
                 Id = bs.Id,
                 Name = bs.Name,
+                Order = bs.Order
             })
             .ToListAsync();
     }
