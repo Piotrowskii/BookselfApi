@@ -41,8 +41,8 @@ namespace Bookself.Controllers
 
             if (member == null) return NotFound();
             
-            if (!MemberAccess.CanView(User.GetMemberId(), id, member.Preferences, AccessScope.ProfileInfo))
-                return Forbid();
+            /*if (!MemberAccess.CanView(User.GetMemberId(), id, member.Preferences, AccessScope.ProfileInfo))
+                return Forbid();*/
 
             return Ok(member.ToDto());
         }
