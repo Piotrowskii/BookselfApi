@@ -40,6 +40,8 @@ public static class IsbnBookMerger
         var titleSource = withFallback.FirstOrDefault(v => HasTitle(v.Title));
         var authorsSource = withFallback.FirstOrDefault(v => v.Authors.Count > 0);
         var coverSource = withFallback.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v.CoverUrl));
+
+        if (titleSource == null || authorsSource == null) return null;
         
         var used = ordered
             .Concat(new[] { titleSource, authorsSource, coverSource }.OfType<IsbnBook>())
@@ -56,8 +58,8 @@ public static class IsbnBookMerger
             CoverUrl = coverSource?.CoverUrl,
             YearPublished = ordered.Select(v => v.YearPublished).FirstOrDefault(y => y != null),
             Authors = authorsSource?.Authors ?? [],
-            BookSources = ordered.Select(v => v.Source).ToList(),
-            UpdatedAt = ordered.Max(v => v.UpdatedAt)
+            BookSources = used.Select(v => v.Source).ToList(),
+            UpdatedAt = used.Max(v => v.UpdatedAt)
         };
     }
 
