@@ -99,7 +99,9 @@ public class BookService(IUnitOfWork unitOfWork, IEnumerable<IBookProvider> book
 
         return variants
             .GroupBy(v => v.Isbn)
-            .ToDictionary(g => g.Key, g => IsbnBookMerger.Merge(g, preferredLanguage)!);
+            .Select(g => IsbnBookMerger.Merge(g, preferredLanguage))
+            .OfType<IsbnBookDetailsDto>()
+            .ToDictionary(b => b.Isbn);
     }
     
     private static async Task<List<(BookSource Source, IsbnBookDetailsDto Dto)>> FetchFromProvidersAsync(
