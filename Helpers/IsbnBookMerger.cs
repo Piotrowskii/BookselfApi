@@ -29,24 +29,40 @@ public static class IsbnBookMerger
             .OrderBy(v => v.Source.GetMergePriority())
             .ToList();
 
+        var withFallback = ordered
+            .Concat(all
+                .Where(v => v.Source.GetLanguage() != group)
+                .OrderBy(v => v.Source.GetMergePriority()))
+            .ToList();
+        
         var first = ordered[0];
+
+        var titleSource = withFallback.FirstOrDefault(v => HasTitle(v.Title));
+        var authorsSource = withFallback.FirstOrDefault(v => v.Authors.Count > 0);
+        var coverSource = withFallback.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v.CoverUrl));
+        
+        var used = ordered
+            .Concat(new[] { titleSource, authorsSource, coverSource }.OfType<IsbnBook>())
+            .Distinct()
+            .ToList();
 
         return new IsbnBookDetailsDto
         {
             Isbn = first.Isbn,
-            Title = ordered.Select(v => v.Title)
-                        .FirstOrDefault(t => !string.IsNullOrWhiteSpace(t) && t != "Unknown Title")
-                    ?? first.Title,
+            Title = titleSource?.Title ?? first.Title,
             Description = Pick(ordered, v => v.Description),
             Publisher = Pick(ordered, v => v.Publisher),
             Language = Pick(ordered, v => v.Language),
-            CoverUrl = Pick(ordered, v => v.CoverUrl),
+            CoverUrl = coverSource?.CoverUrl,
             YearPublished = ordered.Select(v => v.YearPublished).FirstOrDefault(y => y != null),
-            Authors = ordered.Select(v => v.Authors).FirstOrDefault(a => a.Count > 0) ?? [],
+            Authors = authorsSource?.Authors ?? [],
             BookSources = ordered.Select(v => v.Source).ToList(),
             UpdatedAt = ordered.Max(v => v.UpdatedAt)
         };
     }
+
+    private static bool HasTitle(string? title)
+        => !string.IsNullOrWhiteSpace(title) && title != "Unknown Title";
 
     private static string? Pick(IEnumerable<IsbnBook> ordered, Func<IsbnBook, string?> selector)
         => ordered.Select(selector).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
